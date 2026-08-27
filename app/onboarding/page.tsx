@@ -54,6 +54,9 @@ export default function OnboardingPage() {
         accountNumber
       }));
       localStorage.setItem('oja_worker_auth', 'true');
+      // Signal the dashboard to launch the onboarding tour
+      localStorage.removeItem('oja_worker_tour_completed');
+      localStorage.setItem('oja_worker_tour_pending', 'true');
     }
     setStep(5);
   };
@@ -172,8 +175,8 @@ export default function OnboardingPage() {
                     key={skill}
                     onClick={() => handleToggleSkill(skill)}
                     className={`flex items-center justify-between p-4 rounded-2xl border transition-all text-left outline-none ${isSelected
-                        ? 'border-oja-teal bg-oja-teal/5 dark:border-oja-seafoam dark:bg-oja-seafoam/5 shadow-sm'
-                        : 'border-slate-200 dark:border-white/10 hover:border-slate-300'
+                      ? 'border-oja-teal bg-oja-teal/5 dark:border-oja-seafoam dark:bg-oja-seafoam/5 shadow-sm'
+                      : 'border-slate-200 dark:border-white/10 hover:border-slate-300'
                       }`}
                   >
                     <span className="text-xs font-bold text-slate-800 dark:text-slate-200">{skill}</span>

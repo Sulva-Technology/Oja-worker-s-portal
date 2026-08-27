@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, useRef } from 'react';
+import { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { ChevronRight, ChevronLeft, X, Check, Award, Compass } from 'lucide-react';
 
@@ -58,9 +58,11 @@ export function OnboardingTour() {
     ];
 
     useEffect(() => {
-        // Check if user has completed onboarding check
-        const tourStatus = localStorage.getItem('oja_worker_tour_completed');
-        if (!tourStatus) {
+        // Fire tour ONLY when the onboarding page explicitly requested it
+        const tourPending = localStorage.getItem('oja_worker_tour_pending');
+        if (tourPending === 'true') {
+            // Consume the flag immediately so it doesn't re-fire on refresh
+            localStorage.removeItem('oja_worker_tour_pending');
             setIsCompleted(false);
             setActiveStep(0);
         }
@@ -122,6 +124,7 @@ export function OnboardingTour() {
 
     const handleComplete = () => {
         localStorage.setItem('oja_worker_tour_completed', 'true');
+        localStorage.removeItem('oja_worker_tour_pending'); // safety clean
         setIsCompleted(true);
     };
 
