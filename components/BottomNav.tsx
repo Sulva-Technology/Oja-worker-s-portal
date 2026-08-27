@@ -33,11 +33,11 @@ export function BottomNav() {
   if (isPublicPath) return null;
 
   const navItems = [
-    { name: 'Home', href: '/', icon: Home },
-    { name: 'Jobs', href: '/jobs', icon: Briefcase, badge: 2 },
-    { name: 'Calendar', href: '/calendar', icon: Calendar },
-    { name: 'Messages', href: '/messages', icon: MessageSquare, badge: 3 },
-    { name: 'Profile', href: '/profile', icon: User },
+    { name: 'Home', href: '/', icon: Home, id: "tour-worker-home" },
+    { name: 'Jobs', href: '/jobs', icon: Briefcase, id: "tour-worker-jobs", badge: 2 },
+    { name: 'Calendar', href: '/calendar', icon: Calendar, id: "tour-worker-calendar" },
+    { name: 'Messages', href: '/messages', icon: MessageSquare, id: "tour-worker-messages", badge: 3 },
+    { name: 'Profile', href: '/profile', icon: User, id: "tour-worker-profile" },
   ];
 
   return (
@@ -55,6 +55,7 @@ export function BottomNav() {
             <Link
               key={item.name}
               href={item.href}
+              id={item.id}
               className="relative flex flex-col items-center justify-center w-14 h-12 outline-none"
             >
               <motion.div

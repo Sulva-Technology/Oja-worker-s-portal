@@ -1,0 +1,281 @@
+'use client';
+
+import { useEffect, useState, useRef } from 'react';
+import { motion, AnimatePresence } from 'motion/react';
+import { ChevronRight, ChevronLeft, X, Check, Award, Compass } from 'lucide-react';
+
+interface Step {
+    selector?: string;
+    title: string;
+    desc: string;
+    targetName?: string;
+}
+
+export function OnboardingTour() {
+    const [activeStep, setActiveStep] = useState<number>(-1); // -1 means welcome prompt, >= 0 are tour steps
+    const [isCompleted, setIsCompleted] = useState<boolean>(true);
+    const [rect, setRect] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
+
+    const tourSteps: Step[] = [
+        {
+            title: "Welcome to Oja!",
+            desc: "Let's take a quick 1-minute tour of your worker dashboard to show you where everything is.",
+        },
+        {
+            selector: "#tour-worker-home",
+            targetName: "Home Dashboard",
+            title: "Your Operations Hub",
+            desc: "This is your main dashboard. Here, you see your quick stats, today's schedule, pending job requests, and your active balances.",
+        },
+        {
+            selector: "#tour-worker-jobs",
+            targetName: "Browse & Manage Jobs",
+            title: "Secure Job Feed",
+            desc: "Explore public jobs posted in your area, submit custom quotes, and coordinate with clients. All jobs are guaranteed by escrow.",
+        },
+        {
+            selector: "#tour-worker-calendar",
+            targetName: "Work Calendar",
+            title: "Set Your Hours",
+            desc: "Manage your availability, schedule active client bookings, and toggle off-duty block days so clients know when you're free.",
+        },
+        {
+            selector: "#tour-worker-messages",
+            targetName: "Direct Messages",
+            title: "Instant Live Chats",
+            desc: "Communicate directly with buyers, detail scope of work, send photo updates of tasks, and lock in price agreement terms.",
+        },
+        {
+            selector: "#tour-worker-profile",
+            targetName: "Profile & Payouts",
+            title: "Wallet & Preferences",
+            desc: "View your ratings, setup secure bank payout account integration (via localStorage escrow release), and edit service configurations.",
+        },
+        {
+            title: "All set!",
+            desc: "You are ready to list services and receive guaranteed tasks. Let's start earning!",
+        }
+    ];
+
+    useEffect(() => {
+        // Check if user has completed onboarding check
+        const tourStatus = localStorage.getItem('oja_worker_tour_completed');
+        if (!tourStatus) {
+            setIsCompleted(false);
+            setActiveStep(0);
+        }
+    }, []);
+
+    const currentStep = tourSteps[activeStep];
+
+    // Update target bounding box bounds dynamically
+    const updateRect = () => {
+        if (!currentStep || !currentStep.selector) {
+            setRect(null);
+            return;
+        }
+        const element = document.querySelector(currentStep.selector);
+        if (element) {
+            const elRect = element.getBoundingClientRect();
+            // Scroll into view if needed
+            if (activeStep > 0 && activeStep < tourSteps.length - 1) {
+                element.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+            setRect({
+                x: elRect.left,
+                y: elRect.top,
+                w: elRect.width,
+                h: elRect.height,
+            });
+        } else {
+            setRect(null);
+        }
+    };
+
+    useEffect(() => {
+        if (activeStep >= 0 && activeStep < tourSteps.length) {
+            // Let any page routing or animation complete first, then get position
+            const timeout = setTimeout(updateRect, 300);
+            window.addEventListener('resize', updateRect);
+            window.addEventListener('scroll', updateRect);
+            return () => {
+                clearTimeout(timeout);
+                window.removeEventListener('resize', updateRect);
+                window.removeEventListener('scroll', updateRect);
+            };
+        }
+    }, [activeStep]);
+
+    const handleNext = () => {
+        if (activeStep < tourSteps.length - 1) {
+            setActiveStep(prev => prev + 1);
+        } else {
+            handleComplete();
+        }
+    };
+
+    const handleBack = () => {
+        if (activeStep > 0) {
+            setActiveStep(prev => prev - 1);
+        }
+    };
+
+    const handleComplete = () => {
+        localStorage.setItem('oja_worker_tour_completed', 'true');
+        setIsCompleted(true);
+    };
+
+    if (isCompleted || activeStep === -1) return null;
+
+    // Determine card placement coordinates styles
+    const getCardStyle = () => {
+        if (!rect) {
+            return {
+                top: '50%',
+                left: '50%',
+                transform: 'translate(-50%, -50%)',
+                position: 'fixed' as const,
+            };
+        }
+
+        const spaceBelow = window.innerHeight - (rect.y + rect.h);
+        const spaceAbove = rect.y;
+
+        if (spaceBelow > 260) {
+            return {
+                top: rect.y + rect.h + 16,
+                left: Math.max(16, Math.min(window.innerWidth - 356, rect.x + rect.w / 2 - 170)),
+                position: 'fixed' as const,
+            };
+        } else if (spaceAbove > 260) {
+            return {
+                top: rect.y - 240,
+                left: Math.max(16, Math.min(window.innerWidth - 356, rect.x + rect.w / 2 - 170)),
+                position: 'fixed' as const,
+            };
+        } else {
+            return {
+                top: '50%',
+                left: '50%',
+                transform: 'translate(-50%, -50%)',
+                position: 'fixed' as const,
+            };
+        }
+    };
+
+    return (
+        <div className="fixed inset-0 z-[99999] pointer-events-none">
+            {/* Spotlight Canvas Mask */}
+            <AnimatePresence>
+                {rect ? (
+                    <motion.svg
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        exit={{ opacity: 0 }}
+                        className="absolute inset-0 w-full h-full pointer-events-auto"
+                    >
+                        <defs>
+                            <mask id="tour-spotlight-mask">
+                                <rect width="100%" height="100%" fill="white" />
+                                <rect
+                                    x={rect.x - 8}
+                                    y={rect.y - 8}
+                                    width={rect.w + 16}
+                                    height={rect.h + 16}
+                                    rx="16"
+                                    ry="16"
+                                    fill="black"
+                                />
+                            </mask>
+                        </defs>
+                        <rect
+                            width="100%"
+                            height="100%"
+                            fill="rgba(15, 23, 42, 0.7)"
+                            mask="url(#tour-spotlight-mask)"
+                        />
+                    </motion.svg>
+                ) : (
+                    <motion.div
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 0.7 }}
+                        exit={{ opacity: 0 }}
+                        className="absolute inset-0 bg-slate-900 pointer-events-auto"
+                    />
+                )}
+            </AnimatePresence>
+
+            {/* Guide detail Card bubble popup */}
+            <motion.div
+                layout
+                initial={{ opacity: 0, scale: 0.95 }}
+                animate={{ opacity: 1, scale: 1 }}
+                style={getCardStyle()}
+                className="w-[340px] bg-white dark:bg-slate-900 rounded-[32px] p-6 shadow-2xl border border-slate-200/50 dark:border-white/10 pointer-events-auto select-none"
+            >
+                <div className="flex justify-between items-start mb-4">
+                    <span className="text-[10px] font-black uppercase tracking-wider text-oja-teal bg-oja-teal/10 px-2.5 py-1 rounded-full dark:text-oja-seafoam">
+                        {activeStep === 0 ? "Getting Started" : activeStep === tourSteps.length - 1 ? "Completed" : `Step ${activeStep} of ${tourSteps.length - 2}`}
+                    </span>
+                    <button
+                        onClick={handleComplete}
+                        className="text-slate-400 hover:text-slate-600 dark:hover:text-white p-1 rounded-full hover:bg-slate-100 dark:hover:bg-white/5 transition-colors"
+                    >
+                        <X size={16} />
+                    </button>
+                </div>
+
+                {activeStep === 0 && (
+                    <div className="w-12 h-12 bg-oja-teal/10 rounded-2xl flex items-center justify-center text-oja-teal dark:text-oja-seafoam mb-4">
+                        <Compass size={24} className="animate-spin-slow" />
+                    </div>
+                )}
+
+                {activeStep === tourSteps.length - 1 && (
+                    <div className="w-12 h-12 bg-emerald-50 text-emerald-500 rounded-2xl flex items-center justify-center mb-4">
+                        <Award size={24} />
+                    </div>
+                )}
+
+                <h3 className="text-lg font-black text-slate-800 dark:text-white mb-2 leading-tight">
+                    {currentStep.title}
+                </h3>
+                <p className="text-sm text-slate-500 dark:text-slate-400 leading-relaxed mb-6">
+                    {currentStep.desc}
+                </p>
+
+                <div className="flex items-center justify-between border-t border-slate-100 dark:border-white/5 pt-4">
+                    <div className="flex gap-1">
+                        {tourSteps.slice(0, tourSteps.length).map((_, i) => (
+                            <div
+                                key={i}
+                                className={`w-1.5 h-1.5 rounded-full transition-colors ${i === activeStep ? 'bg-oja-teal dark:bg-oja-seafoam' : 'bg-slate-200 dark:bg-white/10'}`}
+                            />
+                        ))}
+                    </div>
+
+                    <div className="flex items-center gap-2">
+                        {activeStep > 0 && (
+                            <button
+                                onClick={handleBack}
+                                className="flex items-center gap-1 text-xs font-bold text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white transition-colors"
+                            >
+                                <ChevronLeft size={16} /> Back
+                            </button>
+                        )}
+                        <button
+                            onClick={handleNext}
+                            className="bg-slate-900 text-white dark:bg-white dark:text-slate-900 px-4 py-2 rounded-xl text-xs font-bold hover:scale-105 active:scale-95 transition-all flex items-center gap-1.5 shadow-md"
+                        >
+                            {activeStep === 0 ? "Let's Go" : activeStep === tourSteps.length - 1 ? (
+                                <>Finish <Check size={14} /></>
+                            ) : (
+                                <>Next <ChevronRight size={14} /></>
+                            )}
+                        </button>
+                    </div>
+                </div>
+            </motion.div>
+        </div>
+    );
+}

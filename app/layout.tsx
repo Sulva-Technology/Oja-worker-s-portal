@@ -3,6 +3,7 @@ import './globals.css';
 import { ThemeProvider } from '@/components/ThemeProvider';
 import { AuthGuard } from '@/components/AuthGuard';
 import { BottomNav } from '@/components/BottomNav';
+import { OnboardingTour } from '@/components/OnboardingTour';
 import { ServiceWorkerRegister } from '@/components/ServiceWorkerRegister';
 
 export const metadata = {
@@ -18,6 +19,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <AuthGuard>
             {children}
             <BottomNav />
+            <OnboardingTour />
           </AuthGuard>
           <ServiceWorkerRegister />
         </ThemeProvider>
