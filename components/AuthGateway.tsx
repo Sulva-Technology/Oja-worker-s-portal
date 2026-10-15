@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { authLogin, authRegister, authForgotPassword } from '@/lib/api';
 import {
     Mail,
     Lock,
@@ -59,40 +60,59 @@ export default function AuthGateway({ initialMode = 'signup' }: AuthGatewayProps
     };
 
     // Handle Sign In Submit
-    const handleSignIn = (e: React.FormEvent) => {
+    const handleSignIn = async (e: React.FormEvent) => {
         e.preventDefault();
+        if (!email || !password) { triggerToast('Please enter your email and password.'); return; }
         setLoading(true);
-        setTimeout(() => {
+        try {
+            const res = await authLogin(email, password);
+            if (res.user.role !== 'worker') {
+                triggerToast('⚠️ This portal is for workers only. Please use the Buyer portal.');
+                return;
+            }
+            localStorage.setItem('oja_access_token', res.accessToken);
+            localStorage.setItem('oja_user', JSON.stringify(res.user));
+            triggerToast('Welcome back! Signing you in…');
+            setTimeout(() => router.push('/'), 600);
+        } catch (err: any) {
+            triggerToast(`❌ ${err.message ?? 'Sign in failed. Please try again.'}`);
+        } finally {
             setLoading(false);
-            localStorage.setItem('oja_worker_auth', 'true');
-            triggerToast('Welcome back! Signed in to Worker Portal.');
-            setTimeout(() => {
-                router.push('/');
-            }, 600);
-        }, 800);
+        }
     };
 
     // Handle Sign Up Submit
-    const handleSignUp = (e: React.FormEvent) => {
+    const handleSignUp = async (e: React.FormEvent) => {
         e.preventDefault();
+        if (!fullName || !email || !signupPassword) { triggerToast('Please fill in all required fields.'); return; }
         setLoading(true);
-        setTimeout(() => {
+        try {
+            const res = await authRegister({ email, password: signupPassword, role: 'worker', name: fullName });
+            localStorage.setItem('oja_access_token', res.accessToken);
+            localStorage.setItem('oja_user', JSON.stringify(res.user));
+            // Send to onboarding to complete profile setup
+            router.push('/onboarding');
+        } catch (err: any) {
+            triggerToast(`❌ ${err.message ?? 'Registration failed. Email may already be in use.'}`);
+        } finally {
             setLoading(false);
-            localStorage.setItem('oja_worker_auth', 'true');
-            setAuthMode('verify-email');
-        }, 800);
+        }
     };
 
     // Handle Send Reset Code
-    const handleSendResetCode = (e: React.FormEvent) => {
+    const handleSendResetCode = async (e: React.FormEvent) => {
         e.preventDefault();
         if (!resetEmail) return;
         setLoading(true);
-        setTimeout(() => {
-            setLoading(false);
+        try {
+            await authForgotPassword(resetEmail);
             setAuthMode('verify-otp');
             triggerToast(`Verification code sent to ${resetEmail}`);
-        }, 800);
+        } catch (err: any) {
+            triggerToast(`❌ ${err.message ?? 'Failed to send reset code.'}`);
+        } finally {
+            setLoading(false);
+        }
     };
 
     // Handle Verify OTP
@@ -110,7 +130,7 @@ export default function AuthGateway({ initialMode = 'signup' }: AuthGatewayProps
     const handlePasswordResetSubmit = (e: React.FormEvent) => {
         e.preventDefault();
         if (newPassword !== confirmNewPassword) {
-            alert('Passwords do not match');
+            triggerToast('Passwords do not match. Please re-enter and try again.');
             return;
         }
         setLoading(true);
@@ -121,13 +141,9 @@ export default function AuthGateway({ initialMode = 'signup' }: AuthGatewayProps
         }, 900);
     };
 
-    // Social Login Simulator
+    // Social Login (OAuth providers not yet implemented on backend — placeholder)
     const handleSocialLogin = (provider: string) => {
-        triggerToast(`Signing in with ${provider}...`);
-        setTimeout(() => {
-            localStorage.setItem('oja_worker_auth', 'true');
-            router.push('/');
-        }, 800);
+        triggerToast(`${provider} OAuth coming soon. Please use email login.`);
     };
 
     return (

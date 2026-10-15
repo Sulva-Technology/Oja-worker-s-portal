@@ -18,42 +18,42 @@ export function OnboardingTour() {
 
     const tourSteps: Step[] = [
         {
-            title: "Welcome to Oja!",
-            desc: "Let's take a quick 1-minute tour of your worker dashboard to show you where everything is.",
+            title: "Welcome to Oja",
+            desc: "Take a quick tour of your workspace to see how to manage incoming jobs, set your availability, and track your payouts.",
         },
         {
             selector: "#tour-worker-home",
             targetName: "Home Dashboard",
-            title: "Your Operations Hub",
-            desc: "This is your main dashboard. Here, you see your quick stats, today's schedule, pending job requests, and your active balances.",
+            title: "Your Command Center",
+            desc: "Your primary overview. Check daily schedules, new job requests, active balances, and recent client activity at a glance.",
         },
         {
             selector: "#tour-worker-jobs",
-            targetName: "Browse & Manage Jobs",
-            title: "Secure Job Feed",
-            desc: "Explore public jobs posted in your area, submit custom quotes, and coordinate with clients. All jobs are guaranteed by escrow.",
+            targetName: "Job Requests",
+            title: "Manage Bookings & Offers",
+            desc: "Review incoming client requests, submit proposals, and confirm bookings. Every job is backed by guaranteed escrow protection.",
         },
         {
             selector: "#tour-worker-calendar",
-            targetName: "Work Calendar",
+            targetName: "Availability & Calendar",
             title: "Set Your Hours",
-            desc: "Manage your availability, schedule active client bookings, and toggle off-duty block days so clients know when you're free.",
+            desc: "Keep your calendar up to date, organize confirmed appointments, and block out off-duty days so clients know when you're available.",
         },
         {
             selector: "#tour-worker-messages",
-            targetName: "Direct Messages",
-            title: "Instant Live Chats",
-            desc: "Communicate directly with buyers, detail scope of work, send photo updates of tasks, and lock in price agreement terms.",
+            targetName: "Client Messages",
+            title: "Direct Client Communication",
+            desc: "Message clients directly, clarify job details, send progress photos, and coordinate arrival times in real time.",
         },
         {
             selector: "#tour-worker-profile",
             targetName: "Profile & Payouts",
-            title: "Wallet & Preferences",
-            desc: "View your ratings, setup secure bank payout account integration (via localStorage escrow release), and edit service configurations.",
+            title: "Profile & Bank Payouts",
+            desc: "Manage your public profile, review client feedback, configure direct deposit accounts, and manage your service specialties.",
         },
         {
-            title: "All set!",
-            desc: "You are ready to list services and receive guaranteed tasks. Let's start earning!",
+            title: "You're all set",
+            desc: "Your profile is ready to receive bookings and connect with clients. Welcome to the Oja professional community.",
         }
     ];
 

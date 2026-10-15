@@ -1,9 +1,10 @@
 "use client";
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { MapPin, Clock, Check, X, CheckCircle, HandCoins, Search, Filter, Sparkles, ChevronRight, DollarSign, Calendar } from 'lucide-react';
 import Image from 'next/image';
 import { motion, AnimatePresence } from 'motion/react';
+import { getWorkerBookings, updateBookingStatus } from '@/lib/api';
 
 type JobStatus = 'pending' | 'accepted' | 'declined';
 
@@ -83,6 +84,29 @@ export default function JobsPage() {
   const [searchQuery, setSearchQuery] = useState('');
   const [activeToast, setActiveToast] = useState<string | null>(null);
 
+  useEffect(() => {
+    getWorkerBookings()
+      .then(apiBookings => {
+        if (Array.isArray(apiBookings) && apiBookings.length > 0) {
+          const mapped: JobRequest[] = apiBookings.map((b: any, index: number) => ({
+            id: b.id,
+            customerName: b.buyer?.email?.split('@')[0] || `Client #${b.buyerId?.slice(0, 4) || index + 1}`,
+            customerPhoto: `https://picsum.photos/seed/${b.id}/100/100`,
+            title: `${b.service?.name || 'Home Service'} - Customer Booking`,
+            category: b.service?.name || 'Service',
+            date: new Date(b.scheduledDate || Date.now()).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
+            time: new Date(b.scheduledDate || Date.now()).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }),
+            price: b.price || 150,
+            distance: '3.2 mi away',
+            status: b.status === 'accepted' ? 'accepted' : b.status === 'completed' ? 'accepted' : 'pending',
+            urgent: b.status === 'pending'
+          }));
+          setJobs(prev => [...mapped, ...prev]);
+        }
+      })
+      .catch(() => {});
+  }, []);
+
   const showToast = (message: string) => {
     setActiveToast(message);
     setTimeout(() => setActiveToast(null), 3500);
@@ -90,6 +114,7 @@ export default function JobsPage() {
 
   const handleAction = (id: string, action: JobStatus, title: string) => {
     setJobs(jobs.map(j => j.id === id ? { ...j, status: action } : j));
+    updateBookingStatus(id, action === 'accepted' ? 'accepted' : 'completed').catch(() => {});
     if (action === 'accepted') {
       showToast(`🎉 Accepted "${title}"! Added to active schedule.`);
     } else {

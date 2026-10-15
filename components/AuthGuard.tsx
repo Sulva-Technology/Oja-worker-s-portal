@@ -11,7 +11,7 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
     const pathname = usePathname();
 
     useEffect(() => {
-        const isAuthenticated = localStorage.getItem("oja_worker_auth");
+        const isAuthenticated = localStorage.getItem('oja_access_token');
         const isPublicPath = PUBLIC_PATHS.some((p) => pathname?.startsWith(p));
 
         if (!isAuthenticated && !isPublicPath) {
