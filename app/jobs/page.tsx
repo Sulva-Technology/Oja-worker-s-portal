@@ -5,6 +5,7 @@ import { MapPin, Clock, Check, X, CheckCircle, HandCoins, Search, Filter, Sparkl
 import Image from 'next/image';
 import { motion, AnimatePresence } from 'motion/react';
 import { getWorkerBookings, updateBookingStatus } from '@/lib/api';
+import OpenMarketplaceJobs from '@/components/OpenMarketplaceJobs';
 
 type JobStatus = 'pending' | 'accepted' | 'declined';
 
@@ -147,6 +148,10 @@ export default function JobsPage() {
           </motion.div>
         )}
       </AnimatePresence>
+
+      <div className="px-4 pt-6 max-w-5xl mx-auto w-full">
+        <OpenMarketplaceJobs />
+      </div>
 
       {/* Header */}
       <header className="bg-white dark:bg-oja-surface-dark border-b border-slate-200/60 dark:border-white/10 sticky top-0 z-40 px-4 sm:px-6 lg:px-8 py-5">
@@ -298,6 +303,10 @@ export default function JobsPage() {
               </motion.div>
             )}
           </AnimatePresence>
+
+      <div className="px-4 pt-6 max-w-5xl mx-auto w-full">
+        <OpenMarketplaceJobs />
+      </div>
         </div>
       </div>
     </div>

@@ -195,3 +195,39 @@ export const deactivateAccount = () =>
 /** DELETE /api/v1/users/me */
 export const deleteAccount = () =>
     request<void>('/users/me', { method: 'DELETE' });
+
+// ─── Open Marketplace Posted Jobs ────────────────────────────────────────────
+
+export interface PostedJob {
+    id: string;
+    buyerId: string;
+    buyerName: string;
+    title: string;
+    category: string;
+    location: string;
+    budget?: number;
+    scheduledDate?: string;
+    description?: string;
+    status: 'open' | 'assigned' | 'closed';
+    applications: Array<{ id: string; workerId: string; workerName: string; status: string }>;
+    createdAt: string;
+}
+
+/** GET /api/v1/jobs — list open posted jobs */
+export const getOpenPostedJobs = () => request<PostedJob[]>('/jobs');
+
+/** POST /api/v1/jobs/:id/apply — apply to a posted job */
+export const applyToPostedJob = (
+    jobId: string,
+    payload: {
+        workerId?: string;
+        workerName: string;
+        workerEmail?: string;
+        message: string;
+        proposedBudget?: number;
+    },
+) =>
+    request<{ id: string }>(`/jobs/${jobId}/apply`, {
+        method: 'POST',
+        body: JSON.stringify(payload),
+    });
