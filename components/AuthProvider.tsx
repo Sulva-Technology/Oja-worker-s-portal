@@ -3,6 +3,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import AuthGateway from '@/components/AuthGateway';
+import { EmailVerifyBanner } from '@/components/EmailVerifyBanner';
 import * as api from '@/lib/api';
 import type { Me } from '@/lib/api';
 
@@ -15,7 +16,7 @@ interface AuthContextType {
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 /** Pages that must work without a session (the reset link in an e-mail). */
-const PUBLIC_PATHS = ['/reset-password', '/offline'];
+const PUBLIC_PATHS = ['/reset-password', '/verify-email', '/offline'];
 
 /** A worker can't be listed until they have said where they work and what they do. */
 export const profileComplete = (me: Me) => !!me.workerProfile && !!me.workerProfile.location && me.workerProfile.categories.length > 0;
@@ -92,7 +93,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
 
     if (mustOnboard) return null;
-    return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+    return (
+        <AuthContext.Provider value={value}>
+            <EmailVerifyBanner />
+            {children}
+        </AuthContext.Provider>
+    );
 }
 
 export function useAuth() {
