@@ -5,15 +5,20 @@ import { Home, Briefcase, Calendar, MessageSquare, User } from 'lucide-react';
 import { usePathname } from 'next/navigation';
 import { motion } from 'motion/react';
 import { useEffect, useState } from 'react';
+import { useConversations, useWorkerBookings } from '@/lib/hooks';
 
-const PUBLIC_PATHS = ['/signup', '/login', '/forgot-password', '/onboarding'];
+const HIDDEN_PATHS = ['/onboarding', '/reset-password', '/offline'];
 
 export function BottomNav() {
   const pathname = usePathname();
   const [isVisible, setIsVisible] = useState(true);
   const [lastScrollY, setLastScrollY] = useState(0);
 
-  const isPublicPath = PUBLIC_PATHS.some((p) => pathname?.startsWith(p));
+  const isPublicPath = HIDDEN_PATHS.some((p) => pathname?.startsWith(p));
+  const { data: bookings } = useWorkerBookings();
+  const { data: conversations } = useConversations();
+  const pendingRequests = bookings?.filter((b) => b.status === 'pending').length ?? 0;
+  const unreadMessages = conversations?.reduce((n, c) => n + c.unread, 0) ?? 0;
 
   useEffect(() => {
     const handleScroll = () => {
@@ -32,11 +37,11 @@ export function BottomNav() {
 
   if (isPublicPath) return null;
 
-  const navItems = [
+  const navItems: { name: string; href: string; icon: typeof Home; id: string; badge?: number }[] = [
     { name: 'Home', href: '/', icon: Home, id: "tour-worker-home" },
-    { name: 'Jobs', href: '/jobs', icon: Briefcase, id: "tour-worker-jobs", badge: 2 },
+    { name: 'Jobs', href: '/jobs', icon: Briefcase, id: "tour-worker-jobs", badge: pendingRequests },
     { name: 'Calendar', href: '/calendar', icon: Calendar, id: "tour-worker-calendar" },
-    { name: 'Messages', href: '/messages', icon: MessageSquare, id: "tour-worker-messages", badge: 3 },
+    { name: 'Messages', href: '/messages', icon: MessageSquare, id: "tour-worker-messages", badge: unreadMessages },
     { name: 'Profile', href: '/profile', icon: User, id: "tour-worker-profile" },
   ];
 
@@ -64,9 +69,9 @@ export function BottomNav() {
                   }`}
               >
                 <Icon size={22} strokeWidth={isActive ? 2.5 : 2} />
-                {item.badge && (
+                {(item.badge ?? 0) > 0 && (
                   <span className="absolute top-1 right-2 flex h-3.5 w-3.5 items-center justify-center rounded-full bg-oja-orange text-[9px] font-bold text-white ring-2 ring-white dark:ring-oja-surface-dark">
-                    {item.badge}
+                    {(item.badge ?? 0) > 99 ? '99+' : item.badge}
                   </span>
                 )}
               </motion.div>

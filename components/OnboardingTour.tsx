@@ -58,14 +58,17 @@ export function OnboardingTour() {
     ];
 
     useEffect(() => {
-        // Fire tour ONLY when the onboarding page explicitly requested it
-        const tourPending = localStorage.getItem('oja_worker_tour_pending');
-        if (tourPending === 'true') {
-            // Consume the flag immediately so it doesn't re-fire on refresh
-            localStorage.removeItem('oja_worker_tour_pending');
+        // The onboarding page asks for the tour by setting a flag (and firing an event, since this component is already mounted).
+        const start = () => {
+            if (localStorage.getItem('oja_worker_tour_pending') !== 'true') return;
+            localStorage.removeItem('oja_worker_tour_pending'); // consume so it doesn't re-fire on refresh
             setIsCompleted(false);
             setActiveStep(0);
-        }
+        };
+        // localStorage only exists in the browser, so the flag is read after mount.
+        start();
+        window.addEventListener('oja:start-tour', start);
+        return () => window.removeEventListener('oja:start-tour', start);
     }, []);
 
     const currentStep = tourSteps[activeStep];
@@ -106,6 +109,8 @@ export function OnboardingTour() {
                 window.removeEventListener('scroll', updateRect);
             };
         }
+    // updateRect/tourSteps are recreated every render and only read the DOM; re-running on activeStep is the intent.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [activeStep]);
 
     const handleNext = () => {

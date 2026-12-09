@@ -1,313 +1,170 @@
 "use client";
 
-import { useState, useEffect } from 'react';
-import { MapPin, Clock, Check, X, CheckCircle, HandCoins, Search, Filter, Sparkles, ChevronRight, DollarSign, Calendar } from 'lucide-react';
-import Image from 'next/image';
-import { motion, AnimatePresence } from 'motion/react';
-import { getWorkerBookings, updateBookingStatus } from '@/lib/api';
+import { useMemo, useState } from 'react';
+import Link from 'next/link';
+import { Calendar, Clock, MapPin, MessageSquare } from 'lucide-react';
+import * as api from '@/lib/api';
+import type { Booking } from '@/lib/api';
+import { useWorkerBookings } from '@/lib/hooks';
+import { formatDate, initials, naira } from '@/lib/format';
 import OpenMarketplaceJobs from '@/components/OpenMarketplaceJobs';
+import { Empty, ErrorState, Loading, btnGhost, btnPrimary, card, inputCls, useToast } from '@/components/ui';
 
-type JobStatus = 'pending' | 'accepted' | 'declined';
+type Tab = 'requests' | 'active' | 'history' | 'open';
 
-interface JobRequest {
-  id: string;
-  customerName: string;
-  customerPhoto: string;
-  title: string;
-  category: string;
-  date: string;
-  time: string;
-  price: number;
-  distance: string;
-  status: JobStatus;
-  urgent?: boolean;
-}
-
-const mockJobs: JobRequest[] = [
-  {
-    id: 'req_1',
-    customerName: 'Sarah Jenkins',
-    customerPhoto: 'https://picsum.photos/seed/sarah/100/100',
-    title: 'Deep Cleaning - 3 Bedroom House',
-    category: 'Cleaning',
-    date: 'Oct 24, 2026',
-    time: '09:00 AM',
-    price: 180,
-    distance: '2.4 mi away',
-    status: 'pending',
-    urgent: true
-  },
-  {
-    id: 'req_2',
-    customerName: 'Marcus Cole',
-    customerPhoto: 'https://picsum.photos/seed/marcus/100/100',
-    title: 'Plumbing - Kitchen Sink Leak Repair',
-    category: 'Plumbing',
-    date: 'Oct 25, 2026',
-    time: '14:30 PM',
-    price: 95,
-    distance: '4.1 mi away',
-    status: 'pending',
-    urgent: false
-  },
-  {
-    id: 'req_3',
-    customerName: 'Elena Rodriguez',
-    customerPhoto: 'https://picsum.photos/seed/elena/100/100',
-    title: 'Furniture Assembly - Custom Wardrobe',
-    category: 'Assembly',
-    date: 'Oct 26, 2026',
-    time: '11:00 AM',
-    price: 120,
-    distance: '1.8 mi away',
-    status: 'pending',
-    urgent: false
-  },
-  {
-    id: 'req_4',
-    customerName: 'David K.',
-    customerPhoto: 'https://picsum.photos/seed/david/100/100',
-    title: 'Electrical Panel Upgrade & Circuit Check',
-    category: 'Electrical',
-    date: 'Oct 27, 2026',
-    time: '10:00 AM',
-    price: 240,
-    distance: '3.0 mi away',
-    status: 'pending',
-    urgent: true
-  }
+const TABS: { id: Tab; label: string }[] = [
+  { id: 'requests', label: 'Requests' },
+  { id: 'active', label: 'Active' },
+  { id: 'history', label: 'History' },
+  { id: 'open', label: 'Open jobs' },
 ];
 
+const inTab = (b: Booking, tab: Tab) =>
+  tab === 'requests' ? b.status === 'pending'
+  : tab === 'active' ? b.status === 'accepted' || b.status === 'delivered' || b.status === 'disputed'
+  : b.status === 'completed' || b.status === 'cancelled';
+
+/** What the worker should know about where the money is. */
+function moneyNote(b: Booking): string {
+  const net = naira(b.price - b.commission);
+  if (b.status === 'completed') return `${net} released to you`;
+  if (b.status === 'cancelled') return b.escrowStatus === 'refunded' ? 'Refunded to the client' : 'Cancelled';
+  if (b.status === 'disputed') return 'Funds frozen while Oja reviews the dispute';
+  if (b.status === 'delivered') return `${net} will be released when the client confirms`;
+  if (b.status === 'accepted') return b.escrowStatus === 'held' ? `${net} is secured in escrow` : 'Waiting for the client to pay into escrow';
+  return `You earn ${net} after the platform fee`;
+}
+
 export default function JobsPage() {
-  const [jobs, setJobs] = useState<JobRequest[]>(mockJobs);
-  const [activeTab, setActiveTab] = useState<'pending' | 'accepted' | 'declined'>('pending');
-  const [sortBy, setSortBy] = useState<'Newest' | 'Highest paying' | 'Closest'>('Newest');
-  const [searchQuery, setSearchQuery] = useState('');
-  const [activeToast, setActiveToast] = useState<string | null>(null);
+  const { data: bookings, error, isLoading, mutate } = useWorkerBookings();
+  const [tab, setTab] = useState<Tab>('requests');
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [reasonFor, setReasonFor] = useState<{ id: string; kind: 'cancel' | 'dispute' } | null>(null);
+  const [reason, setReason] = useState('');
+  const { toast, show } = useToast();
 
-  useEffect(() => {
-    getWorkerBookings()
-      .then(apiBookings => {
-        if (Array.isArray(apiBookings) && apiBookings.length > 0) {
-          const mapped: JobRequest[] = apiBookings.map((b: any, index: number) => ({
-            id: b.id,
-            customerName: b.buyer?.email?.split('@')[0] || `Client #${b.buyerId?.slice(0, 4) || index + 1}`,
-            customerPhoto: `https://picsum.photos/seed/${b.id}/100/100`,
-            title: `${b.service?.name || 'Home Service'} - Customer Booking`,
-            category: b.service?.name || 'Service',
-            date: new Date(b.scheduledDate || Date.now()).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
-            time: new Date(b.scheduledDate || Date.now()).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }),
-            price: b.price || 150,
-            distance: '3.2 mi away',
-            status: b.status === 'accepted' ? 'accepted' : b.status === 'completed' ? 'accepted' : 'pending',
-            urgent: b.status === 'pending'
-          }));
-          setJobs(prev => [...mapped, ...prev]);
-        }
-      })
-      .catch(() => {});
-  }, []);
+  const counts = useMemo(() => ({
+    requests: bookings?.filter((b) => inTab(b, 'requests')).length ?? 0,
+    active: bookings?.filter((b) => inTab(b, 'active')).length ?? 0,
+  }), [bookings]);
+  const visible = useMemo(
+    () => (bookings ?? []).filter((b) => inTab(b, tab)).sort((a, b) => +new Date(a.scheduledDate) - +new Date(b.scheduledDate)),
+    [bookings, tab],
+  );
 
-  const showToast = (message: string) => {
-    setActiveToast(message);
-    setTimeout(() => setActiveToast(null), 3500);
-  };
-
-  const handleAction = (id: string, action: JobStatus, title: string) => {
-    setJobs(jobs.map(j => j.id === id ? { ...j, status: action } : j));
-    updateBookingStatus(id, action === 'accepted' ? 'accepted' : 'completed').catch(() => {});
-    if (action === 'accepted') {
-      showToast(`🎉 Accepted "${title}"! Added to active schedule.`);
-    } else {
-      showToast(`Declined request.`);
+  const act = async (b: Booking, fn: () => Promise<unknown>, ok: string) => {
+    setBusyId(b.id);
+    try {
+      await fn();
+      show(ok);
+      setReasonFor(null);
+      setReason('');
+      await mutate();
+    } catch (e) {
+      show(api.errorMessage(e));
+    } finally {
+      setBusyId(null);
     }
   };
 
-  const filteredJobs = jobs
-    .filter(j => j.status === activeTab)
-    .filter(j => j.title.toLowerCase().includes(searchQuery.toLowerCase()) || j.customerName.toLowerCase().includes(searchQuery.toLowerCase()))
-    .sort((a, b) => {
-      if (sortBy === 'Highest paying') return b.price - a.price;
-      if (sortBy === 'Closest') return parseFloat(a.distance) - parseFloat(b.distance);
-      return 0;
-    });
-
   return (
     <div className="flex flex-col min-h-screen bg-slate-50 dark:bg-oja-bg-dark pb-32">
-      {/* Toast Notification */}
-      <AnimatePresence>
-        {activeToast && (
-          <motion.div
-            initial={{ opacity: 0, y: -20, scale: 0.95 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: -20, scale: 0.95 }}
-            className="fixed top-5 left-4 right-4 z-50 max-w-lg mx-auto bg-slate-900 text-white dark:bg-white dark:text-slate-900 p-4 rounded-2xl shadow-2xl flex items-center gap-3 border border-slate-700/40 text-xs font-semibold"
-          >
-            <Sparkles className="w-5 h-5 text-amber-400 shrink-0" />
-            <span className="flex-1">{activeToast}</span>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      <div className="px-4 pt-6 max-w-5xl mx-auto w-full">
-        <OpenMarketplaceJobs />
-      </div>
-
-      {/* Header */}
-      <header className="bg-white dark:bg-oja-surface-dark border-b border-slate-200/60 dark:border-white/10 sticky top-0 z-40 px-4 sm:px-6 lg:px-8 py-5">
-        <div className="max-w-7xl mx-auto flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div>
-            <h1 className="text-2xl font-black text-slate-900 dark:text-white tracking-tight">Job Board & Requests</h1>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Manage customer job offers, proposals, and schedules</p>
+      {toast}
+      <header className="bg-white dark:bg-oja-surface-dark border-b border-slate-200/60 dark:border-white/10 sticky top-0 z-40 px-4 sm:px-6 py-5">
+        <div className="max-w-5xl mx-auto">
+          <h1 className="text-2xl font-black text-slate-900 dark:text-white tracking-tight">Jobs</h1>
+          <p className="text-xs text-slate-500 mt-0.5">Requests from clients, work in progress, and open jobs you can apply to</p>
+          <div role="tablist" className="flex gap-2 mt-4 overflow-x-auto">
+            {TABS.map((t) => {
+              const n = t.id === 'requests' ? counts.requests : t.id === 'active' ? counts.active : 0;
+              return (
+                <button key={t.id} role="tab" aria-selected={tab === t.id} onClick={() => setTab(t.id)} className={`py-2 px-4 rounded-xl text-xs font-extrabold whitespace-nowrap flex items-center gap-1.5 ${tab === t.id ? 'bg-oja-teal text-white' : 'text-slate-500 hover:bg-slate-100 dark:hover:bg-white/5'}`}>
+                  {t.label}
+                  {n > 0 && <span className={`text-[10px] px-2 py-0.5 rounded-full ${tab === t.id ? 'bg-white/20' : 'bg-slate-200 dark:bg-white/10'}`}>{n}</span>}
+                </button>
+              );
+            })}
           </div>
-
-          <div className="flex items-center gap-3">
-            <span className="text-xs font-bold text-slate-500 dark:text-slate-400 hidden sm:inline">Sort by:</span>
-            <select
-              className="bg-slate-100 dark:bg-white/5 font-bold text-xs text-oja-teal dark:text-oja-seafoam border border-slate-200 dark:border-white/10 rounded-xl px-3 py-2 outline-none"
-              value={sortBy}
-              onChange={(e) => setSortBy(e.target.value as any)}
-            >
-              <option value="Newest">Newest First</option>
-              <option value="Highest paying">Highest Paying ($)</option>
-              <option value="Closest">Closest Distance</option>
-            </select>
-          </div>
-        </div>
-
-        {/* Tab Controls */}
-        <div className="max-w-7xl mx-auto flex items-center gap-2 mt-4 pt-2 border-t border-slate-100 dark:border-white/5">
-          {(['pending', 'accepted', 'declined'] as const).map((tab) => {
-            const count = jobs.filter(j => j.status === tab).length;
-            return (
-              <button
-                key={tab}
-                onClick={() => setActiveTab(tab)}
-                className={`py-2 px-4 rounded-xl text-xs font-extrabold capitalize transition-all flex items-center gap-1.5 ${activeTab === tab
-                    ? 'bg-oja-teal text-white shadow-md'
-                    : 'bg-slate-100 dark:bg-white/5 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-                  }`}
-              >
-                <span>{tab} Requests</span>
-                <span className={`text-[10px] px-2 py-0.5 rounded-full ${activeTab === tab ? 'bg-white/20 text-white' : 'bg-slate-200 dark:bg-white/10'}`}>
-                  {count}
-                </span>
-              </button>
-            );
-          })}
         </div>
       </header>
 
-      {/* Main Content Area */}
-      <div className="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-6 space-y-6">
-
-        {/* Search & Filter Bar */}
-        <div className="relative max-w-md">
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search job title or customer name..."
-            className="w-full bg-white dark:bg-oja-surface-dark border border-slate-200 dark:border-white/10 rounded-2xl py-3 pl-10 pr-4 text-xs font-medium text-slate-900 dark:text-slate-100 outline-none focus:ring-2 focus:ring-oja-teal shadow-sm placeholder-slate-400"
+      <div className="max-w-5xl mx-auto w-full px-4 sm:px-6 py-6">
+        {tab === 'open' ? (
+          <OpenMarketplaceJobs />
+        ) : isLoading ? (
+          <Loading />
+        ) : error ? (
+          <ErrorState error={error} onRetry={() => void mutate()} />
+        ) : visible.length === 0 ? (
+          <Empty
+            title={tab === 'requests' ? 'No new requests' : tab === 'active' ? 'Nothing in progress' : 'No past jobs yet'}
+            hint={tab === 'requests' ? 'Complete your profile and get verified so clients can find and book you.' : undefined}
           />
-          <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-        </div>
-
-        {/* Responsive Grid Layout for Jobs */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          <AnimatePresence>
-            {filteredJobs.length > 0 ? (
-              filteredJobs.map((job) => (
-                <motion.div
-                  key={job.id}
-                  layout
-                  initial={{ opacity: 0, y: 20 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, scale: 0.95 }}
-                  className="bg-white dark:bg-oja-surface-dark rounded-3xl p-5 shadow-sm border border-slate-200/60 dark:border-white/10 relative overflow-hidden flex flex-col justify-between hover:shadow-md transition-shadow"
-                >
-                  {/* Top accent border */}
-                  <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-oja-teal to-oja-orange" />
-
-                  <div>
-                    <div className="flex justify-between items-start mb-4 mt-2">
-                      <div className="flex items-center space-x-3">
-                        <Image
-                          src={job.customerPhoto}
-                          alt={job.customerName}
-                          width={48}
-                          height={48}
-                          className="rounded-2xl bg-slate-100 object-cover shadow-sm"
-                          referrerPolicy="no-referrer"
-                        />
-                        <div>
-                          <p className="font-bold text-slate-900 dark:text-white text-sm">{job.customerName}</p>
-                          <div className="flex items-center text-xs text-slate-500 dark:text-slate-400 mt-0.5 space-x-1">
-                            <MapPin size={12} className="text-oja-orange" />
-                            <span>{job.distance}</span>
-                          </div>
-                        </div>
-                      </div>
-
-                      <div className="text-right">
-                        <p className="text-xl font-black text-oja-teal dark:text-oja-seafoam">${job.price}</p>
-                        <p className="text-[10px] text-slate-400 font-medium">Guaranteed Payout</p>
+        ) : (
+          <div className="grid gap-4 md:grid-cols-2">
+            {visible.map((b) => {
+              const busy = busyId === b.id;
+              const asking = reasonFor?.id === b.id ? reasonFor.kind : null;
+              return (
+                <article key={b.id} className={card}>
+                  <div className="flex justify-between gap-3">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className="h-11 w-11 shrink-0 rounded-2xl bg-oja-teal/10 text-oja-teal font-black flex items-center justify-center">{initials(b.buyer.name)}</div>
+                      <div className="min-w-0">
+                        <p className="font-bold text-slate-900 dark:text-white text-sm truncate">{b.buyer.name ?? 'Oja client'}</p>
+                        <p className="text-xs text-slate-500 truncate">{b.service.name}</p>
                       </div>
                     </div>
-
-                    <div className="mb-4">
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-oja-teal dark:text-oja-seafoam bg-oja-teal/10 px-2.5 py-0.5 rounded-md">
-                        {job.category}
-                      </span>
-                      <h3 className="font-extrabold text-slate-900 dark:text-white text-base mt-1.5 leading-snug">{job.title}</h3>
-
-                      <div className="flex items-center text-xs text-slate-600 dark:text-slate-400 bg-slate-50 dark:bg-oja-bg-dark/60 rounded-xl p-2.5 px-3 mt-3">
-                        <Clock size={14} className="mr-2 text-oja-orange shrink-0" />
-                        <span>{job.date} • {job.time}</span>
-                      </div>
-                    </div>
+                    <p className="text-lg font-black text-oja-teal dark:text-oja-seafoam whitespace-nowrap">{naira(b.price)}</p>
                   </div>
 
-                  {/* Actions */}
-                  {activeTab === 'pending' && (
-                    <div className="flex items-center gap-2 mt-4 pt-4 border-t border-slate-100 dark:border-white/5">
-                      <button
-                        onClick={() => handleAction(job.id, 'accepted', job.title)}
-                        className="flex-1 flex items-center justify-center bg-oja-teal hover:bg-oja-teal/90 text-white py-2.5 rounded-2xl font-bold text-xs shadow-sm transition-all active:scale-95 gap-1.5"
-                      >
-                        <Check size={16} /> Accept
-                      </button>
-                      <button
-                        onClick={() => handleAction(job.id, 'declined', job.title)}
-                        className="flex-1 flex items-center justify-center bg-slate-100 dark:bg-white/5 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-white/10 py-2.5 rounded-2xl font-bold text-xs transition-all active:scale-95 gap-1.5"
-                      >
-                        <X size={16} /> Decline
-                      </button>
+                  <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500 mt-3">
+                    <span className="inline-flex items-center gap-1"><Calendar size={12} /> {formatDate(b.scheduledDate, true)}</span>
+                    {b.address && <span className="inline-flex items-center gap-1"><MapPin size={12} className="text-oja-orange" /> {b.address}</span>}
+                  </div>
+                  {b.notes && <p className="text-xs text-slate-600 dark:text-slate-300 bg-slate-50 dark:bg-white/5 rounded-xl px-3 py-2 mt-3">{b.notes}</p>}
+                  <p className="text-xs font-semibold text-slate-500 mt-3 inline-flex items-center gap-1.5"><Clock size={12} /> {moneyNote(b)}</p>
+
+                  {asking && (
+                    <div className="mt-3 space-y-2">
+                      <textarea aria-label="Reason" rows={2} maxLength={500} className={inputCls} placeholder={asking === 'dispute' ? 'Describe the problem (10+ characters)' : 'Reason (optional)'} value={reason} onChange={(e) => setReason(e.target.value)} />
+                      <div className="flex gap-2">
+                        <button className={btnGhost} onClick={() => setReasonFor(null)}>Back</button>
+                        <button
+                          disabled={busy || (asking === 'dispute' && reason.trim().length < 10)}
+                          className={`${btnPrimary} flex-1 !bg-red-600`}
+                          onClick={() => act(b, () => (asking === 'dispute' ? api.openDispute(b.id, reason.trim()) : api.updateBookingStatus(b.id, 'cancelled', reason.trim() || undefined)), asking === 'dispute' ? 'Dispute opened. Oja will review it.' : 'Booking cancelled.')}
+                        >
+                          {asking === 'dispute' ? 'Open dispute' : b.escrowStatus === 'held' ? 'Cancel & refund client' : 'Cancel booking'}
+                        </button>
+                      </div>
                     </div>
                   )}
-                </motion.div>
-              ))
-            ) : (
-              <motion.div
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                className="col-span-full flex flex-col items-center justify-center py-20 px-4 text-center bg-white dark:bg-oja-surface-dark rounded-3xl border border-slate-200/60 dark:border-white/10"
-              >
-                <div className="w-20 h-20 bg-oja-teal/10 dark:bg-oja-seafoam/10 rounded-3xl flex items-center justify-center mb-4">
-                  <CheckCircle size={44} className="text-oja-teal dark:text-oja-seafoam" />
-                </div>
-                <h2 className="text-xl font-extrabold text-slate-900 dark:text-white mb-1">No {activeTab} requests</h2>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mb-6 max-w-sm">
-                  You have zero {activeTab} requests right now. Ensure your availability toggle is ON to receive incoming customer orders.
-                </p>
-              </motion.div>
-            )}
-          </AnimatePresence>
 
-      <div className="px-4 pt-6 max-w-5xl mx-auto w-full">
-        <OpenMarketplaceJobs />
-      </div>
-        </div>
+                  {!asking && (
+                    <div className="flex flex-wrap gap-2 mt-4">
+                      {b.status === 'pending' && (
+                        <>
+                          <button disabled={busy} className={`${btnPrimary} flex-1`} onClick={() => act(b, () => api.updateBookingStatus(b.id, 'accepted'), 'Accepted. The client can now pay into escrow.')}>Accept</button>
+                          <button disabled={busy} className={btnGhost} onClick={() => act(b, () => api.updateBookingStatus(b.id, 'cancelled'), 'Request declined.')}>Decline</button>
+                        </>
+                      )}
+                      {b.status === 'accepted' && (
+                        <>
+                          {b.escrowStatus === 'held' && <button disabled={busy} className={`${btnPrimary} flex-1`} onClick={() => act(b, () => api.updateBookingStatus(b.id, 'delivered'), 'Marked as done. The client has been asked to confirm.')}>Mark as done</button>}
+                          <button disabled={busy} className={btnGhost} onClick={() => { setReasonFor({ id: b.id, kind: 'cancel' }); setReason(''); }}>Cancel</button>
+                          {b.escrowStatus === 'held' && <button disabled={busy} className={btnGhost} onClick={() => { setReasonFor({ id: b.id, kind: 'dispute' }); setReason(''); }}>Report a problem</button>}
+                        </>
+                      )}
+                      {b.status === 'delivered' && <button disabled={busy} className={btnGhost} onClick={() => { setReasonFor({ id: b.id, kind: 'dispute' }); setReason(''); }}>Report a problem</button>}
+                      <Link href={`/messages/${b.buyer.id}`} className={`${btnGhost} inline-flex items-center gap-1.5`}><MessageSquare size={13} /> Message</Link>
+                    </div>
+                  )}
+                </article>
+              );
+            })}
+          </div>
+        )}
       </div>
     </div>
   );

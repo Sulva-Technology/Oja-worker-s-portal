@@ -1,250 +1,130 @@
 "use client";
 
-import { useState, useEffect } from 'react';
-import { ArrowDownLeft, ArrowUpRight, DollarSign, Download, Filter, TrendingUp, ShieldCheck, Wallet, ChevronRight, Sparkles } from 'lucide-react';
+import { useMemo, useState } from 'react';
 import Link from 'next/link';
-import { WithdrawalModal } from '@/components/WithdrawalModal';
-import { motion, AnimatePresence } from 'motion/react';
+import { AlertTriangle, Banknote, Download, Landmark, ShieldCheck, Wallet } from 'lucide-react';
+import type { Payout } from '@/lib/api';
+import { useEarnings } from '@/lib/hooks';
+import { formatDate, naira } from '@/lib/format';
+import { Empty, ErrorState, Loading, btnGhost, card } from '@/components/ui';
 
-const mockTransactions = [
-  { id: 'tx_1', date: 'Oct 24, 2026', buyer: 'Sarah Jenkins', type: 'earning', amount: 162.00, status: 'Cleared' },
-  { id: 'tx_2', date: 'Oct 22, 2026', buyer: 'Instant Bank Transfer', type: 'withdrawal', amount: -450.00, status: 'Completed' },
-  { id: 'tx_3', date: 'Oct 20, 2026', buyer: 'Marcus Cole', type: 'earning', amount: 85.50, status: 'Cleared' },
-  { id: 'tx_4', date: 'Oct 18, 2026', buyer: 'Elena Rodriguez', type: 'earning', amount: 108.00, status: 'Cleared' },
-];
+type Filter = 'all' | 'paid' | 'pending' | 'failed';
+
+const payoutLabel = (s: Payout['payoutStatus']) =>
+  s === 'paid' ? 'Paid' : s === 'failed' ? 'Failed' : s === 'awaiting_bank' ? 'Add a bank account' : 'On its way';
+
+const tone = (s: Payout['payoutStatus']) =>
+  s === 'paid' ? 'bg-emerald-100 text-emerald-700' : s === 'failed' ? 'bg-red-100 text-red-700' : 'bg-amber-100 text-amber-700';
+
+const csvCell = (v: string | number) => `"${String(v).replace(/"/g, '""')}"`;
 
 export default function EarningsPage() {
-  const [isWithdrawModalOpen, setIsWithdrawModalOpen] = useState(false);
-  const [availableBalance, setAvailableBalance] = useState(842.50);
-  const [transactions, setTransactions] = useState(mockTransactions);
-  const [activeToast, setActiveToast] = useState<string | null>(null);
-  const [bankLabel, setBankLabel] = useState('PNC Bank ****4821');
+  const { data, error, isLoading, mutate } = useEarnings();
+  const [filter, setFilter] = useState<Filter>('all');
 
-  // Load bank settings if saved
-  useEffect(() => {
-    if (typeof window !== 'undefined') {
-      const stored = localStorage.getItem('oja_bank_details');
-      if (stored) {
-        try {
-          const details = JSON.parse(stored);
-          setBankLabel(`${details.bankName} ****${details.accountNumber.slice(-4)}`);
-        } catch (e) { }
-      }
-    }
-  }, []);
+  const rows = useMemo(
+    () => (data?.payouts ?? []).filter((p) => filter === 'all' || (filter === 'paid' ? p.payoutStatus === 'paid' : filter === 'failed' ? p.payoutStatus === 'failed' : p.payoutStatus !== 'paid' && p.payoutStatus !== 'failed')),
+    [data, filter],
+  );
 
-  const showToast = (message: string) => {
-    setActiveToast(message);
-    setTimeout(() => setActiveToast(null), 3000);
-  };
-
-  const handleExportStatement = () => {
-    showToast("💾 CSV Statement generated and saved to your default system downloads!");
-  };
-
-  const handleWithdrawSuccess = (amount: number) => {
-    setAvailableBalance(prev => prev - amount);
-
-    const newTx = {
-      id: `tx_${Date.now()}`,
-      date: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
-      buyer: 'Instant Bank Transfer',
-      type: 'withdrawal',
-      amount: -amount,
-      status: 'Pending'
-    };
-
-    setTransactions([newTx, ...transactions]);
-    showToast(`💸 Requested withdrawal of $${amount.toFixed(2)} to ${bankLabel.split(' ')[0]}`);
+  const exportCsv = () => {
+    if (!data) return;
+    const lines = [
+      ['Date', 'Service', 'Client', 'Amount (NGN)', 'Platform fee (NGN)', 'Status'].join(','),
+      ...data.payouts.map((p) => [csvCell(new Date(p.createdAt).toISOString().slice(0, 10)), csvCell(p.booking.service.name), csvCell(p.booking.buyer.name ?? ''), p.amount, p.commission, csvCell(payoutLabel(p.payoutStatus))].join(',')),
+    ];
+    const url = URL.createObjectURL(new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8' }));
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `oja-earnings-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
   };
 
   return (
     <div className="flex flex-col min-h-screen bg-slate-50 dark:bg-oja-bg-dark pb-32">
-      {/* Toast Notification */}
-      <AnimatePresence>
-        {activeToast && (
-          <motion.div
-            initial={{ opacity: 0, y: -20, scale: 0.95 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: -20, scale: 0.95 }}
-            className="fixed top-5 left-4 right-4 z-50 max-w-md mx-auto bg-slate-900 text-white dark:bg-white dark:text-slate-900 p-4 rounded-2xl shadow-2xl flex items-center gap-3 border border-slate-700/40 text-xs font-semibold"
-          >
-            <Sparkles className="w-5 h-5 text-amber-400 shrink-0" />
-            <span className="flex-1">{activeToast}</span>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      {/* Header */}
-      <header className="bg-white dark:bg-oja-surface-dark border-b border-slate-200/60 dark:border-white/10 sticky top-0 z-40 px-4 sm:px-6 lg:px-8 py-5">
-        <div className="max-w-7xl mx-auto flex items-center justify-between">
+      <header className="bg-white dark:bg-oja-surface-dark border-b border-slate-200/60 dark:border-white/10 sticky top-0 z-40 px-4 sm:px-6 py-5">
+        <div className="max-w-4xl mx-auto flex items-center justify-between gap-3">
           <div>
-            <h1 className="text-2xl font-black text-slate-900 dark:text-white tracking-tight">Earnings & Payouts</h1>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Track payouts, pending balances, and transaction history</p>
+            <h1 className="text-2xl font-black text-slate-900 dark:text-white tracking-tight">Earnings</h1>
+            <p className="text-xs text-slate-500 mt-0.5">Paid to your bank automatically once a client confirms a job</p>
           </div>
+          <button onClick={exportCsv} disabled={!data?.payouts.length} className={`${btnGhost} inline-flex items-center gap-1.5`}><Download size={13} /> Export CSV</button>
         </div>
       </header>
 
-      {/* Main Content Layout */}
-      <div className="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-6 space-y-6">
-
-        {/* Balance & Overview Section (Grid) */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-
-          {/* Balance Card (7 cols) */}
-          <div className="lg:col-span-7 bg-gradient-to-br from-oja-teal via-teal-800 to-slate-900 rounded-3xl p-6 sm:p-8 text-white shadow-xl relative overflow-hidden flex flex-col justify-between">
-            <div className="absolute top-0 right-0 w-64 h-64 bg-white/10 rounded-full -mr-16 -mt-16 blur-2xl pointer-events-none" />
-
-            <div className="relative z-10">
-              <div className="flex items-center justify-between mb-2">
-                <div className="flex items-center gap-2">
-                  <Wallet className="w-5 h-5 text-amber-300" />
-                  <span className="text-white/80 text-xs font-bold uppercase tracking-wider">Available Balance</span>
-                </div>
-                <span className="bg-emerald-400/20 text-emerald-300 text-xs font-bold px-3 py-1 rounded-full border border-emerald-300/30 flex items-center gap-1">
-                  <TrendingUp size={12} /> Live Payout Ready
-                </span>
-              </div>
-
-              <h2 className="text-4xl sm:text-5xl font-black tracking-tight my-3">${availableBalance.toFixed(2)}</h2>
-
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-4 border-t border-white/15">
-                <div>
-                  <p className="text-white/70 text-xs font-medium">Pending Clearing Escrow</p>
-                  <p className="font-extrabold text-base sm:text-lg text-white">$162.00</p>
-                </div>
-
-                <button
-                  onClick={() => setIsWithdrawModalOpen(true)}
-                  disabled={availableBalance <= 0}
-                  className="bg-white text-oja-teal hover:bg-slate-50 px-6 py-3 rounded-2xl font-black text-xs shadow-lg transition-all active:scale-95 text-center disabled:opacity-50"
-                >
-                  Request Instant Withdrawal
-                </button>
-              </div>
-            </div>
-          </div>
-
-          {/* Quick Metrics (5 cols) */}
-          <div className="lg:col-span-5 grid grid-cols-2 gap-4">
-            <div className="bg-white dark:bg-oja-surface-dark rounded-3xl p-5 shadow-sm border border-slate-200/60 dark:border-white/10 flex flex-col justify-between">
-              <div>
-                <span className="text-[10px] font-bold uppercase text-slate-400">Total Lifetime</span>
-                <p className="text-2xl font-black text-slate-900 dark:text-white mt-1">$4,850.00</p>
-              </div>
-              <p className="text-xs text-emerald-600 dark:text-emerald-400 font-bold mt-4 flex items-center gap-1">
-                <TrendingUp size={14} /> +22.4% vs last month
-              </p>
-            </div>
-
-            <div className="bg-white dark:bg-oja-surface-dark rounded-3xl p-5 shadow-sm border border-slate-205 dark:border-white/10 flex flex-col justify-between">
-              <div>
-                <span className="text-[10px] font-bold uppercase text-slate-400">Avg Job Value</span>
-                <p className="text-2xl font-black text-slate-900 dark:text-white mt-1">$142.50</p>
-              </div>
-              <p className="text-xs text-slate-500 font-medium mt-4 font-bold">Based on 34 jobs</p>
-            </div>
-
-            <div className="col-span-2 bg-white dark:bg-oja-surface-dark rounded-3xl p-5 shadow-sm border border-slate-200/60 dark:border-white/10 flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <div className="p-3 bg-emerald-500/10 text-emerald-500 rounded-2xl">
-                  <ShieldCheck size={24} />
-                </div>
-                <div>
-                  <h4 className="font-extrabold text-sm text-slate-900 dark:text-white">Direct Bank Deposit Verified</h4>
-                  <p className="text-xs text-slate-500 dark:text-slate-400 font-bold">{bankLabel}</p>
-                </div>
-              </div>
-              <Link href="/payouts" className="p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-white/5 transition-colors">
-                <ChevronRight size={18} className="text-slate-400" />
+      <div className="max-w-4xl mx-auto w-full px-4 sm:px-6 py-6 space-y-6">
+        {isLoading ? <Loading /> : error ? <ErrorState error={error} onRetry={() => void mutate()} /> : data && (
+          <>
+            {data.pendingPayout > 0 && !data.bank && (
+              <Link href="/payouts" className="flex items-center gap-3 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 px-4 py-3 text-xs font-semibold">
+                <AlertTriangle size={16} className="shrink-0" /> You have {naira(data.pendingPayout)} waiting. Add a bank account so we can pay you.
               </Link>
-            </div>
-          </div>
+            )}
+            {data.failedPayouts > 0 && (
+              <Link href="/payouts" className="flex items-center gap-3 rounded-2xl bg-red-50 border border-red-200 text-red-900 px-4 py-3 text-xs font-semibold">
+                <AlertTriangle size={16} className="shrink-0" /> {data.failedPayouts} payout{data.failedPayouts > 1 ? 's' : ''} failed. Check your bank details.
+              </Link>
+            )}
 
-        </div>
-
-        {/* Weekly Performance Bar Graph */}
-        <section className="bg-white dark:bg-oja-surface-dark rounded-3xl p-6 shadow-sm border border-slate-200/60 dark:border-white/10">
-          <div className="flex justify-between items-center mb-6">
-            <div>
-              <h2 className="font-extrabold text-base text-slate-900 dark:text-white">Earnings Breakdown</h2>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Daily breakdown for this week</p>
-            </div>
-            <select className="bg-slate-100 dark:bg-white/5 text-slate-650 dark:text-slate-295 text-xs font-bold rounded-xl px-3 py-1.5 outline-none border border-slate-200 dark:border-white/10">
-              <option>This Week</option>
-              <option>This Month</option>
-            </select>
-          </div>
-
-          <div className="h-48 flex items-end justify-between px-2 pb-2 space-x-3">
-            {[
-              { day: 'Mon', height: 45, amount: '$120' },
-              { day: 'Tue', height: 65, amount: '$180' },
-              { day: 'Wed', height: 35, amount: '$95' },
-              { day: 'Thu', height: 85, amount: '$240' },
-              { day: 'Fri', height: 50, amount: '$150' },
-              { day: 'Sat', height: 95, amount: '$280' },
-              { day: 'Sun', height: 60, amount: '$165' }
-            ].map((bar, i) => (
-              <div key={i} className="flex flex-col items-center w-full group cursor-pointer">
-                <span className="text-[10px] font-bold text-slate-500 mb-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                  {bar.amount}
-                </span>
-                <div
-                  className="w-full bg-oja-teal/20 dark:bg-oja-seafoam/20 rounded-t-xl relative overflow-hidden group-hover:bg-oja-teal/30 transition-colors"
-                  style={{ height: `${bar.height}%` }}
-                >
-                  <div className="absolute bottom-0 w-full bg-gradient-to-t from-oja-teal to-teal-400 rounded-t-xl h-full" />
+            <section className="grid grid-cols-2 lg:grid-cols-4 gap-3" aria-label="Balances">
+              {[
+                { label: 'In escrow', value: data.inEscrow, icon: ShieldCheck, hint: 'Secured, released on confirmation' },
+                { label: 'Pending payout', value: data.pendingPayout, icon: Wallet, hint: 'On its way to your bank' },
+                { label: 'Paid out', value: data.paidOut, icon: Banknote, hint: 'Lifetime' },
+              ].map((s) => (
+                <div key={s.label} className={card}>
+                  <s.icon size={18} className="text-oja-teal mb-2" />
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">{s.label}</p>
+                  <p className="text-xl font-black text-slate-900 dark:text-white mt-0.5">{naira(s.value)}</p>
+                  <p className="text-[11px] text-slate-400 mt-1">{s.hint}</p>
                 </div>
-                <span className="text-xs font-bold text-slate-500 dark:text-slate-400 mt-2">{bar.day}</span>
+              ))}
+              <div className={card}>
+                <Landmark size={18} className="text-oja-teal mb-2" />
+                <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Payout account</p>
+                {data.bank ? (
+                  <p className="text-sm font-bold text-slate-900 dark:text-white mt-0.5">{data.bank.bankName} •••• {data.bank.last4}</p>
+                ) : (
+                  <p className="text-sm font-bold text-amber-600 mt-0.5">Not set up</p>
+                )}
+                <Link href="/payouts" className="text-[11px] font-bold text-oja-teal mt-1 inline-block">{data.bank ? 'Change' : 'Add account'}</Link>
               </div>
-            ))}
-          </div>
-        </section>
+            </section>
 
-        {/* Transaction History Table */}
-        <section>
-          <div className="flex justify-between items-center mb-4 px-1">
-            <h2 className="font-extrabold text-base text-slate-900 dark:text-white">Recent Transactions</h2>
-            <button
-              onClick={handleExportStatement}
-              className="text-xs font-bold text-oja-teal dark:text-oja-seafoam flex items-center gap-1 hover:underline outline-none"
-            >
-              <Download size={14} /> Export CSV Statement
-            </button>
-          </div>
-
-          <div className="bg-white dark:bg-oja-surface-dark rounded-3xl overflow-hidden shadow-sm border border-slate-200/60 dark:border-white/10">
-            {transactions.map((tx, i) => (
-              <div key={tx.id} className={`p-4 sm:p-5 flex items-center justify-between ${i !== transactions.length - 1 ? 'border-b border-slate-100 dark:border-white/5' : ''}`}>
-                <div className="flex items-center space-x-3.5">
-                  <div className={`w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 ${tx.type === 'earning'
-                    ? 'bg-oja-teal/10 text-oja-teal dark:bg-oja-seafoam/10 dark:text-oja-seafoam'
-                    : 'bg-oja-orange/10 text-oja-orange'
-                    }`}>
-                    {tx.type === 'earning' ? <ArrowDownLeft size={20} /> : <ArrowUpRight size={20} />}
-                  </div>
-                  <div>
-                    <p className="font-bold text-sm text-slate-950 dark:text-white leading-tight">{tx.buyer}</p>
-                    <p className="text-xs text-slate-505 dark:text-slate-400 mt-1 font-semibold">{tx.date} • <span className="font-bold text-emerald-600 dark:text-emerald-400">{tx.status}</span></p>
-                  </div>
-                </div>
-                <div className={`font-black text-sm sm:text-base ${tx.type === 'earning' ? 'text-oja-teal dark:text-oja-seafoam' : 'text-slate-950 dark:text-white'}`}>
-                  {tx.type === 'earning' ? '+' : ''}${Math.abs(tx.amount).toFixed(2)}
+            <section aria-labelledby="history">
+              <div className="flex items-center justify-between mb-3">
+                <h2 id="history" className="text-sm font-black text-slate-900 dark:text-white">Payout history</h2>
+                <div className="flex gap-1">
+                  {(['all', 'pending', 'paid', 'failed'] as Filter[]).map((f) => (
+                    <button key={f} aria-pressed={filter === f} onClick={() => setFilter(f)} className={`text-[11px] font-bold capitalize rounded-full px-3 py-1.5 ${filter === f ? 'bg-oja-teal text-white' : 'text-slate-500 hover:bg-slate-100 dark:hover:bg-white/5'}`}>{f}</button>
+                  ))}
                 </div>
               </div>
-            ))}
-          </div>
-        </section>
-
+              {rows.length === 0 ? <Empty title="No payouts yet" hint="Once a client confirms a finished job, your earnings appear here." /> : (
+                <ul className="space-y-2">
+                  {rows.map((p) => (
+                    <li key={p.id} className={`${card} !p-4`}>
+                      <div className="flex items-center justify-between gap-3">
+                        <div className="min-w-0">
+                          <p className="text-sm font-bold text-slate-900 dark:text-white truncate">{p.booking.service.name}</p>
+                          <p className="text-xs text-slate-500 truncate">{p.booking.buyer.name ?? 'Client'} · {formatDate(p.createdAt)}</p>
+                        </div>
+                        <div className="text-right shrink-0">
+                          <p className="text-sm font-black text-slate-900 dark:text-white">{naira(p.amount)}</p>
+                          <span className={`text-[10px] font-bold rounded-full px-2 py-0.5 ${tone(p.payoutStatus)}`}>{payoutLabel(p.payoutStatus)}</span>
+                        </div>
+                      </div>
+                      {p.payoutStatus === 'failed' && p.failureReason && <p className="text-[11px] text-red-600 mt-2">{p.failureReason}</p>}
+                      <p className="text-[11px] text-slate-400 mt-1">Platform fee on this job: {naira(p.commission)}</p>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          </>
+        )}
       </div>
-
-      <WithdrawalModal
-        isOpen={isWithdrawModalOpen}
-        onClose={() => setIsWithdrawModalOpen(false)}
-        availableBalance={availableBalance}
-        onWithdrawSuccess={handleWithdrawSuccess}
-      />
     </div>
   );
 }

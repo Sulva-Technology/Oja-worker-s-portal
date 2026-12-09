@@ -1,169 +1,113 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
-import { Briefcase, MapPin, Calendar, DollarSign, Send, CheckCircle2, Loader2 } from 'lucide-react';
-import { getOpenPostedJobs, applyToPostedJob, PostedJob } from '@/lib/api';
+import React, { useState } from 'react';
+import useSWR from 'swr';
+import { Calendar, CheckCircle2, MapPin, Send } from 'lucide-react';
+import * as api from '@/lib/api';
+import type { OpenJob } from '@/lib/api';
+import { formatDate, naira } from '@/lib/format';
+import { Empty, ErrorState, Loading, btnGhost, btnPrimary, card, inputCls, useToast } from '@/components/ui';
 
+/** Jobs buyers have posted publicly; the worker can send a short proposal. Applying never reveals other applicants. */
 export default function OpenMarketplaceJobs() {
-  const [jobs, setJobs] = useState<PostedJob[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [applyingJobId, setApplyingJobId] = useState<string | null>(null);
+  const { data, error, isLoading, mutate } = useSWR('jobs/open', () => api.getOpenJobs({ limit: 50 }), { refreshInterval: 60_000 });
+  const { data: mine, mutate: mutateMine } = useSWR('jobs/applications/mine', api.getMyApplications);
+  const { toast, show } = useToast();
+  const [applying, setApplying] = useState<string | null>(null);
   const [message, setMessage] = useState('');
-  const [proposedBudget, setProposedBudget] = useState('');
-  const [submitting, setSubmitting] = useState(false);
-  const [appliedIds, setAppliedIds] = useState<Record<string, boolean>>({});
+  const [price, setPrice] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
 
-  useEffect(() => {
-    getOpenPostedJobs()
-      .then((data) => setJobs(data))
-      .catch(() => setJobs([]))
-      .finally(() => setLoading(false));
-  }, []);
+  const open = (job: OpenJob) => {
+    setApplying(job.id);
+    setMessage('');
+    setPrice(job.budget ? String(job.budget) : '');
+    setFormError(null);
+  };
 
-  const handleApply = async (e: React.FormEvent, jobId: string) => {
+  const submit = async (e: React.FormEvent, jobId: string) => {
     e.preventDefault();
-    if (!message.trim()) return;
-    setSubmitting(true);
+    if (message.trim().length < 10) return setFormError('Tell the buyer a little about how you will do the job (10+ characters).');
+    setBusy(true);
+    setFormError(null);
     try {
-      await applyToPostedJob(jobId, {
-        workerName: 'Oja Verified Worker',
-        message: message.trim(),
-        proposedBudget: proposedBudget ? Number(proposedBudget) : undefined,
-      });
-      setAppliedIds((prev) => ({ ...prev, [jobId]: true }));
-      setApplyingJobId(null);
-      setMessage('');
-      setProposedBudget('');
+      await api.applyToJob(jobId, message.trim(), price ? Number(price) : undefined);
+      show('Proposal sent. You will be notified if the buyer accepts.');
+      setApplying(null);
+      await Promise.all([mutate(), mutateMine()]);
+    } catch (err) {
+      setFormError(api.errorMessage(err));
     } finally {
-      setSubmitting(false);
+      setBusy(false);
     }
   };
 
-  if (loading) {
-    return (
-      <div className="mb-8 p-6 rounded-2xl bg-white dark:bg-zinc-900 border border-gray-100 dark:border-zinc-800 flex items-center text-sm text-gray-500">
-        <Loader2 className="w-4 h-4 animate-spin mr-2" />
-        Loading open marketplace jobs...
-      </div>
-    );
-  }
-
-  if (jobs.length === 0) {
-    return null;
-  }
+  if (isLoading) return <Loading label="Loading open jobs…" />;
+  if (error) return <ErrorState error={error} onRetry={() => void mutate()} />;
 
   return (
-    <section className="mb-8">
-      <div className="flex items-center justify-between mb-4">
-        <div className="flex items-center gap-2">
-          <Briefcase className="w-5 h-5 text-accent" />
-          <h2 className="text-lg font-bold text-gray-900 dark:text-zinc-50">
-            Open Marketplace Jobs ({jobs.length})
-          </h2>
-        </div>
-        <span className="text-xs text-gray-500 dark:text-zinc-400">
-          Posted by buyers on Oja Marketplace
-        </span>
-      </div>
-
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        {jobs.map((job) => {
-          const isApplied = appliedIds[job.id];
-          const isFormOpen = applyingJobId === job.id;
-
-          return (
-            <div
-              key={job.id}
-              className="p-5 rounded-2xl bg-white dark:bg-zinc-900 border border-gray-100 dark:border-zinc-800 shadow-sm flex flex-col justify-between gap-4"
-            >
-              <div>
-                <div className="flex items-start justify-between gap-2">
-                  <h3 className="font-bold text-gray-900 dark:text-zinc-50">{job.title}</h3>
-                  <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-accent/10 text-accent shrink-0">
-                    {job.category}
-                  </span>
-                </div>
-                <p className="text-xs text-gray-500 dark:text-zinc-400 mt-1">
-                  Posted by {job.buyerName}
-                </p>
-                {job.description && (
-                  <p className="text-sm text-gray-600 dark:text-zinc-300 mt-2 line-clamp-2">
-                    {job.description}
-                  </p>
-                )}
-                <div className="flex flex-wrap items-center gap-3 text-xs text-gray-500 dark:text-zinc-400 mt-3">
-                  <span className="inline-flex items-center gap-1">
-                    <MapPin className="w-3.5 h-3.5" />
-                    {job.location}
-                  </span>
-                  {job.budget !== undefined && (
-                    <span className="inline-flex items-center gap-1 font-semibold text-gray-800 dark:text-zinc-200">
-                      <DollarSign className="w-3.5 h-3.5" />
-                      ₦{job.budget.toLocaleString()}
-                    </span>
-                  )}
-                  {job.scheduledDate && (
-                    <span className="inline-flex items-center gap-1">
-                      <Calendar className="w-3.5 h-3.5" />
-                      {job.scheduledDate}
-                    </span>
-                  )}
-                </div>
-              </div>
-
-              {isApplied ? (
-                <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-600 dark:text-emerald-400">
-                  <CheckCircle2 className="w-4 h-4" />
-                  Application sent!
-                </div>
-              ) : isFormOpen ? (
-                <form onSubmit={(e) => handleApply(e, job.id)} className="space-y-2.5 pt-2 border-t border-gray-100 dark:border-zinc-800">
-                  <textarea
-                    required
-                    rows={2}
-                    value={message}
-                    onChange={(e) => setMessage(e.target.value)}
-                    placeholder="Introduce yourself and explain why you're a great fit..."
-                    className="w-full px-3 py-2 rounded-xl border border-gray-200 dark:border-zinc-700 bg-gray-50 dark:bg-zinc-800 text-xs text-gray-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-primary/40 resize-none"
-                  />
-                  <div className="flex items-center gap-2">
-                    <input
-                      type="number"
-                      min="0"
-                      value={proposedBudget}
-                      onChange={(e) => setProposedBudget(e.target.value)}
-                      placeholder="Your quote (₦, optional)"
-                      className="flex-1 px-3 py-1.5 rounded-xl border border-gray-200 dark:border-zinc-700 bg-gray-50 dark:bg-zinc-800 text-xs text-gray-900 dark:text-zinc-100 focus:outline-none"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setApplyingJobId(null)}
-                      className="px-3 py-1.5 rounded-full text-xs text-gray-500 hover:bg-gray-100 dark:hover:bg-zinc-800"
-                    >
-                      Cancel
-                    </button>
-                    <button
-                      type="submit"
-                      disabled={submitting}
-                      className="inline-flex items-center gap-1 px-4 py-1.5 rounded-full text-xs font-semibold bg-accent text-white hover:bg-orange-500 disabled:opacity-50"
-                    >
-                      <Send className="w-3 h-3" />
-                      {submitting ? 'Sending...' : 'Send'}
-                    </button>
+    <div className="space-y-8">
+      {toast}
+      <section aria-labelledby="open-jobs">
+        <h2 id="open-jobs" className="text-sm font-black text-slate-900 dark:text-white mb-3">Open jobs from buyers</h2>
+        {data && data.items.length === 0 ? (
+          <Empty title="No open jobs right now" hint="New jobs appear here as buyers post them. Check back soon." />
+        ) : (
+          <div className="grid gap-4 md:grid-cols-2">
+            {data?.items.map((job) => (
+              <article key={job.id} className={card}>
+                <div className="flex justify-between gap-3">
+                  <div>
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-oja-teal bg-oja-teal/10 rounded-full px-2.5 py-1">{job.category}</span>
+                    <h3 className="font-bold text-slate-900 dark:text-white mt-2">{job.title}</h3>
                   </div>
-                </form>
-              ) : (
-                <button
-                  onClick={() => setApplyingJobId(job.id)}
-                  className="w-full py-2 rounded-full text-xs font-semibold bg-primary text-white hover:opacity-90 transition-opacity"
-                >
-                  Apply for Job
-                </button>
-              )}
-            </div>
-          );
-        })}
-      </div>
-    </section>
+                  <p className="text-lg font-black text-oja-teal dark:text-oja-seafoam whitespace-nowrap">{job.budget ? naira(job.budget) : 'Open budget'}</p>
+                </div>
+                {job.description && <p className="text-xs text-slate-500 dark:text-slate-400 mt-2 line-clamp-3">{job.description}</p>}
+                <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500 mt-3">
+                  <span className="inline-flex items-center gap-1"><MapPin size={12} className="text-oja-orange" /> {job.location}</span>
+                  {job.scheduledDate && <span className="inline-flex items-center gap-1"><Calendar size={12} /> {formatDate(job.scheduledDate)}</span>}
+                  <span>{job.applicationCount} applied</span>
+                </div>
+
+                {job.myApplication ? (
+                  <p className="mt-4 text-xs font-bold text-teal-700 dark:text-teal-300 inline-flex items-center gap-1.5"><CheckCircle2 size={14} /> You applied — {job.myApplication.status}</p>
+                ) : applying === job.id ? (
+                  <form onSubmit={(e) => submit(e, job.id)} className="mt-4 space-y-3">
+                    {formError && <p role="alert" className="text-xs font-semibold text-red-600">{formError}</p>}
+                    <textarea aria-label="Your proposal" rows={3} maxLength={2000} className={inputCls} placeholder="How will you do the job? When can you start?" value={message} onChange={(e) => setMessage(e.target.value)} />
+                    <input aria-label="Your price in naira" type="number" min={1} className={inputCls} placeholder="Your price (₦)" value={price} onChange={(e) => setPrice(e.target.value)} />
+                    <div className="flex gap-2">
+                      <button type="button" className={btnGhost} onClick={() => setApplying(null)}>Cancel</button>
+                      <button disabled={busy} className={`${btnPrimary} flex-1 inline-flex items-center justify-center gap-1.5`}><Send size={13} /> {busy ? 'Sending…' : 'Send proposal'}</button>
+                    </div>
+                  </form>
+                ) : (
+                  <button className={`${btnPrimary} mt-4 w-full`} onClick={() => open(job)}>Apply</button>
+                )}
+              </article>
+            ))}
+          </div>
+        )}
+      </section>
+
+      {mine && mine.length > 0 && (
+        <section aria-labelledby="my-apps">
+          <h2 id="my-apps" className="text-sm font-black text-slate-900 dark:text-white mb-3">My applications</h2>
+          <ul className="space-y-2">
+            {mine.map((a) => (
+              <li key={a.id} className={`${card} !p-4 flex items-center justify-between gap-3`}>
+                <div className="min-w-0">
+                  <p className="font-bold text-sm text-slate-900 dark:text-white truncate">{a.job.title}</p>
+                  <p className="text-xs text-slate-500">{a.job.category} · {a.proposedBudget ? naira(a.proposedBudget) : 'Buyer budget'} · {formatDate(a.createdAt)}</p>
+                </div>
+                <span className={`text-[10px] font-bold uppercase rounded-full px-2.5 py-1 ${a.status === 'accepted' ? 'bg-emerald-100 text-emerald-700' : a.status === 'rejected' ? 'bg-slate-100 text-slate-500' : 'bg-amber-100 text-amber-700'}`}>{a.status}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </div>
   );
 }

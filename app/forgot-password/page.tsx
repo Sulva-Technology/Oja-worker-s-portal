@@ -1,8 +1,6 @@
-"use client";
+import { redirect } from 'next/navigation';
 
-import AuthGateway from "@/components/AuthGateway";
-
-export default function ForgotPasswordPage() {
-  return <AuthGateway initialMode="forgot" />;
+// Signed-out visitors get the sign-in screen from AuthProvider; signed-in workers belong on the dashboard.
+export default function Page() {
+  redirect('/');
 }
-

@@ -1,51 +1,42 @@
-importScripts('https://storage.googleapis.com/workbox-cdn/releases/6.4.1/workbox-sw.js');
+// Oja Worker Portal service worker.
+//  • Build assets and icons  → cache-first
+//  • Page navigations        → network-first, falling back to the offline page
+//  • Everything cross-origin (the API!) is never touched, so no account data is ever cached here.
+const VERSION = 'v2';
+const STATIC_CACHE = `oja-worker-static-${VERSION}`;
+const PAGE_CACHE = `oja-worker-pages-${VERSION}`;
 
-if (workbox) {
-  console.log(`Workbox is loaded`);
+self.addEventListener('install', (event) => {
+  event.waitUntil(caches.open(PAGE_CACHE).then((c) => c.addAll(['/offline'])));
+  self.skipWaiting();
+});
 
-  // Force updating the service worker immediately
-  workbox.core.skipWaiting();
-  workbox.core.clientsClaim();
+self.addEventListener('activate', (event) => {
+  const keep = new Set([STATIC_CACHE, PAGE_CACHE]);
+  event.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => !keep.has(k)).map((k) => caches.delete(k)))));
+  self.clients.claim();
+});
 
-  // Cache static assets with Cache First strategy
-  workbox.routing.registerRoute(
-    /\.(?:png|gif|jpg|jpeg|webp|svg|woff|woff2|css|js)$/,
-    new workbox.strategies.CacheFirst({
-      cacheName: 'static-assets',
-      plugins: [
-        new workbox.expiration.ExpirationPlugin({
-          maxEntries: 60,
-          maxAgeSeconds: 30 * 24 * 60 * 60, // 30 Days
-        }),
-      ],
-    })
-  );
+self.addEventListener('fetch', (event) => {
+  const { request } = event;
+  if (request.method !== 'GET') return;
+  const url = new URL(request.url);
+  if (url.origin !== self.location.origin) return;
 
-  // Cache dynamic pages with Network First strategy
-  workbox.routing.registerRoute(
-    ({request}) => request.mode === 'navigate' || request.destination === 'document',
-    new workbox.strategies.NetworkFirst({
-      cacheName: 'pages',
-      plugins: [
-        new workbox.cacheableResponse.CacheableResponsePlugin({
-          statuses: [200],
-        }),
-      ],
-    })
-  );
+  if (url.pathname.startsWith('/_next/static/') || /\.(?:png|svg|ico|woff2?)$/i.test(url.pathname)) {
+    event.respondWith(
+      caches.open(STATIC_CACHE).then(async (cache) => {
+        const hit = await cache.match(request);
+        if (hit) return hit;
+        const res = await fetch(request);
+        if (res.ok) cache.put(request, res.clone());
+        return res;
+      }),
+    );
+    return;
+  }
 
-  // Cache API requests with Network First (offline fallback for dynamic data)
-  workbox.routing.registerRoute(
-    ({url}) => url.pathname.startsWith('/api/'),
-    new workbox.strategies.NetworkFirst({
-      cacheName: 'api-responses',
-      plugins: [
-        new workbox.cacheableResponse.CacheableResponsePlugin({
-          statuses: [200],
-        }),
-      ],
-    })
-  );
-} else {
-  console.log(`Workbox didn't load`);
-}
+  if (request.mode === 'navigate') {
+    event.respondWith(fetch(request).catch(async () => (await caches.match('/offline')) ?? new Response('Offline', { status: 503 })));
+  }
+});
