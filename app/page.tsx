@@ -100,7 +100,7 @@ export default function DashboardPage() {
         </div>
       </header>
 
-      <div className="max-w-5xl mx-auto w-full px-4 sm:px-6 -mt-8 space-y-5">
+      <div className="relative z-10 max-w-5xl mx-auto w-full px-4 sm:px-6 -mt-8 space-y-5">
         {status === 'approved' ? (
           <div className="rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-900 px-4 py-3 text-xs font-semibold flex gap-2"><CheckCircle2 size={16} className="shrink-0" /> You are verified and visible to clients.</div>
         ) : status === 'pending' ? (

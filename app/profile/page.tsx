@@ -41,7 +41,7 @@ export default function ProfilePage() {
         </div>
       </header>
 
-      <div className="max-w-3xl mx-auto w-full px-4 sm:px-6 -mt-8 space-y-5">
+      <div className="relative z-10 max-w-3xl mx-auto w-full px-4 sm:px-6 -mt-8 space-y-5">
         {status === 'approved' ? (
           <div className="rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-900 px-4 py-3 text-xs font-semibold flex gap-2"><CheckCircle2 size={16} className="shrink-0" /> Verified — clients can find and book you.</div>
         ) : status === 'pending' ? (
@@ -56,7 +56,7 @@ export default function ProfilePage() {
         <section className="grid grid-cols-3 gap-3" aria-label="Your stats">
           <div className={`${card} !p-4 text-center`}><p className="text-xl font-black text-slate-900 dark:text-white">{earnings?.completedJobs ?? '—'}</p><p className="text-[11px] text-slate-400 font-bold">Jobs done</p></div>
           <div className={`${card} !p-4 text-center`}><p className="text-xl font-black text-slate-900 dark:text-white inline-flex items-center gap-1">{pub?.rating ? <>{pub.rating.toFixed(1)} <Star size={14} className="fill-amber-400 text-amber-400" /></> : '—'}</p><p className="text-[11px] text-slate-400 font-bold">{pub?.reviewCount ? `${pub.reviewCount} reviews` : 'No reviews yet'}</p></div>
-          <div className={`${card} !p-4 text-center`}><p className="text-xl font-black text-slate-900 dark:text-white">{earnings ? naira(earnings.paidOut) : '—'}</p><p className="text-[11px] text-slate-400 font-bold">Paid out</p></div>
+          <div className={`${card} !p-4 text-center`}><p className="text-base sm:text-xl font-black text-slate-900 dark:text-white break-words">{earnings ? naira(earnings.paidOut) : "—"}</p><p className="text-[11px] text-slate-400 font-bold">Paid out</p></div>
         </section>
 
         {wp?.bio && <section className={card}><h2 className="text-xs font-black uppercase tracking-wider text-slate-400 mb-2">About</h2><p className="text-sm text-slate-700 dark:text-slate-200 whitespace-pre-wrap">{wp.bio}</p></section>}
