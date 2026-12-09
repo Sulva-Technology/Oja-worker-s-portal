@@ -28,13 +28,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const [ready, setReady] = useState(false);
 
     const refreshUser = useCallback(async () => {
-        if (!api.hasSession()) {
-            setUser(null);
-            return;
-        }
         try {
             const me = await api.getMe();
             if (me.role !== 'worker') throw new Error('wrong portal');
+            api.markSession();
             setUser(me);
         } catch (e) {
             // A network blip must not sign the worker out; only a rejected session does.

@@ -7,7 +7,7 @@ out of escrow. Next.js 15 (App Router), React 19, Tailwind 4, SWR. It is a thin 
 ## Run locally
 
 ```bash
-cp .env.example .env.local      # point NEXT_PUBLIC_API_URL at your API
+cp .env.example .env.local      # point OJA_API_URL at your API
 npm ci
 npm run dev                     # http://localhost:3000 (use -p 3002 to match the API's default WORKER_PORTAL_URL)
 ```
@@ -27,9 +27,8 @@ Quality gates (also run in CI): `npm run typecheck`, `npm run lint`, `npm run bu
 
 ## Security notes
 
-- Tokens live in `localStorage`. A strict CSP, `frame-ancestors 'none'`, HSTS (production) and other headers are set in
-  `next.config.ts` to limit XSS exposure. Moving tokens to httpOnly cookies behind a same-site BFF is the next hardening step.
-- The CSP `connect-src` is derived from `NEXT_PUBLIC_API_URL`, so a mis-set URL fails closed rather than open.
+- Sessions live in `httpOnly; SameSite=Lax` cookies set by the same-origin `/api/oja/*` proxy (`lib/bff.ts`); page scripts never see a token. A strict CSP, `frame-ancestors 'none'`, HSTS (production) and other headers are set in
+  `next.config.ts`; `connect-src` is `'self'` because the browser only talks to its own origin. `OJA_API_URL` (server-side, required in production) points the proxy at the API.
 - The service worker never touches cross-origin requests, so API responses (account data) are never cached.
 
 ## Known limitations
