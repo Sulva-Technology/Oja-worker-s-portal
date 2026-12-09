@@ -38,3 +38,5 @@ Quality gates (also run in CI): `npm run typecheck`, `npm run lint`, `npm run bu
 - Naira only. Bank list and account-name lookup come from the payment provider.
 - No portfolio/photo gallery and no availability/time-off blocking: the API does not support them, so the UI does not pretend to.
 - Chat is polling, not push. Notifications are e-mail only.
+- Sign-up shows "you agree to the Terms and Privacy Policy" with links to `<NEXT_PUBLIC_LANDING_URL>/terms` and `/privacy` (hosted by the landing page). Set `NEXT_PUBLIC_LANDING_URL` so the links appear.
+- New accounts must confirm their email (link sent by the API, handled at `/verify-email`) before paying, adding a bank account or uploading an ID; an amber banner prompts for it until then.

@@ -7,6 +7,20 @@ import { PASSWORD_HINT, passwordOk } from '@/lib/format';
 
 type Mode = 'signin' | 'signup' | 'forgot';
 
+/** Base URL of the public site that hosts /terms and /privacy. Links are shown only when it is configured. */
+const SITE_URL = (process.env.NEXT_PUBLIC_LANDING_URL ?? '').replace(/\/+$/, '');
+
+function LegalNote() {
+    const link = 'underline underline-offset-2 font-semibold';
+    return (
+        <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-tight">
+            By creating an account you agree to Oja&apos;s{' '}
+            {SITE_URL ? <a href={`${SITE_URL}/terms`} target="_blank" rel="noopener noreferrer" className={link}>Terms of Service</a> : 'Terms of Service'} and{' '}
+            {SITE_URL ? <a href={`${SITE_URL}/privacy`} target="_blank" rel="noopener noreferrer" className={link}>Privacy Policy</a> : 'Privacy Policy'}.
+        </p>
+    );
+}
+
 const inputCls =
     'w-full bg-slate-50 dark:bg-oja-bg-dark border border-slate-200 dark:border-white/10 rounded-xl py-3 pl-10 pr-4 text-sm font-medium text-slate-900 dark:text-slate-100 outline-none focus:ring-2 focus:ring-oja-teal placeholder-slate-400';
 const labelCls = 'block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5';
@@ -181,6 +195,7 @@ export default function AuthGateway({ initialMode = 'signin', onAuthSuccess }: {
                                 <Field id="referral" label="Referral code (optional)" icon={KeyRound}>
                                     <input id="referral" maxLength={32} value={referral} onChange={(e) => setReferral(e.target.value.toUpperCase())} className={inputCls} />
                                 </Field>
+                                <LegalNote />
                                 <button type="submit" disabled={loading} className={btnCls}>
                                     {loading ? 'Creating account…' : <>Create provider account <ArrowRight className="w-4 h-4" /></>}
                                 </button>
