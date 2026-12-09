@@ -56,7 +56,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         return () => window.removeEventListener(api.LOGOUT_EVENT, onLogout);
     }, [refreshUser]);
 
-    const mustOnboard = !!user && !profileComplete(user) && !pathname?.startsWith('/onboarding') && !pathname?.startsWith('/help');
+    const mustOnboard = !!user && !profileComplete(user) && !pathname?.startsWith('/onboarding') && !pathname?.startsWith('/help') && !pathname?.startsWith('/verify-email');
     useEffect(() => {
         if (mustOnboard) router.replace('/onboarding');
     }, [mustOnboard, router]);
