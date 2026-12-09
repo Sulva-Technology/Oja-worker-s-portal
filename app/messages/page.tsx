@@ -30,7 +30,7 @@ export default function MessagesPage() {
           <h1 className="text-2xl font-black text-slate-900 dark:text-white tracking-tight mb-4">Messages</h1>
           <div className="relative">
             <input aria-label="Search conversations" className={`${inputCls} pl-10`} placeholder="Search conversations" value={q} onChange={(e) => setQ(e.target.value)} />
-            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <Search className="w-4 h-4 text-slate-500 dark:text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
           </div>
         </div>
       </header>
@@ -47,7 +47,7 @@ export default function MessagesPage() {
                   <div className="min-w-0 flex-1">
                     <div className="flex justify-between gap-2">
                       <p className={`text-sm truncate ${c.unread ? 'font-black text-slate-900 dark:text-white' : 'font-bold text-slate-700 dark:text-slate-200'}`}>{c.name}</p>
-                      <span className="text-[11px] text-slate-400 shrink-0">{ago(c.lastMessageAt)}</span>
+                      <span className="text-[11px] text-slate-500 dark:text-slate-400 shrink-0">{ago(c.lastMessageAt)}</span>
                     </div>
                     <p className={`text-xs truncate ${c.unread ? 'text-slate-700 dark:text-slate-200 font-semibold' : 'text-slate-500'}`}>{c.lastMessage}</p>
                   </div>

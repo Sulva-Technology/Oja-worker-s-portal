@@ -50,7 +50,7 @@ function ResetForm() {
               New password
               <input type="password" required minLength={8} maxLength={72} autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} className={`${inputCls} mt-1.5 normal-case tracking-normal font-medium`} />
             </label>
-            <p className="text-[11px] text-slate-400 -mt-2">{PASSWORD_HINT}</p>
+            <p className="text-[11px] text-slate-500 dark:text-slate-400 -mt-2">{PASSWORD_HINT}</p>
             <label className="block text-xs font-bold uppercase tracking-wider text-slate-500">
               Confirm password
               <input type="password" required autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} className={`${inputCls} mt-1.5 normal-case tracking-normal font-medium`} />

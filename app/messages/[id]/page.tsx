@@ -63,7 +63,7 @@ export default function ChatPage() {
 
       <div ref={scroller} className="flex-1 overflow-y-auto px-4 py-4 space-y-2 max-w-3xl w-full mx-auto" aria-live="polite">
         {isLoading ? <Loading /> : error ? <ErrorState error={error} onRetry={() => void mutate()} /> : messages?.length === 0 ? (
-          <p className="text-center text-xs text-slate-400 py-10">No messages yet. Say hello.</p>
+          <p className="text-center text-xs text-slate-500 dark:text-slate-400 py-10">No messages yet. Say hello.</p>
         ) : (
           messages?.map((m) => {
             const mine = m.senderId === user.id;
@@ -71,7 +71,7 @@ export default function ChatPage() {
               <div key={m.id} className={`flex ${mine ? 'justify-end' : 'justify-start'}`}>
                 <div className={`max-w-[80%] rounded-2xl px-3.5 py-2 text-sm whitespace-pre-wrap break-words ${mine ? 'bg-oja-teal text-white rounded-br-md' : 'bg-white dark:bg-oja-surface-dark text-slate-800 dark:text-slate-100 border border-slate-200/60 dark:border-white/10 rounded-bl-md'}`}>
                   {m.content}
-                  <span className={`block text-[10px] mt-0.5 ${mine ? 'text-white/70' : 'text-slate-400'}`}>
+                  <span className={`block text-[10px] mt-0.5 ${mine ? 'text-white/70' : 'text-slate-500 dark:text-slate-400'}`}>
                     {new Date(m.timestamp).toLocaleTimeString('en-NG', { hour: '2-digit', minute: '2-digit' })}
                   </span>
                 </div>

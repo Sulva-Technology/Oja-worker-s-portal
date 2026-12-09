@@ -4,7 +4,7 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme {
-  --color-oja-teal: #028090;
+  --color-oja-teal: #027586;
   --color-oja-seafoam: #00A896;
   --color-oja-orange: #F9A826;
   --color-oja-bg: #F7FAFA;

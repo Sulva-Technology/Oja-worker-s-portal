@@ -60,7 +60,7 @@ export function InstallPrompt() {
         </div>
         <button 
           onClick={() => setShowPrompt(false)}
-          className="text-slate-400 hover:text-slate-600 dark:hover:text-white p-1"
+          className="text-slate-500 dark:text-slate-400 hover:text-slate-600 dark:hover:text-white p-1"
         >
           &times;
         </button>

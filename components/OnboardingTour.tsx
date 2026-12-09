@@ -220,7 +220,7 @@ export function OnboardingTour() {
                     </span>
                     <button
                         onClick={handleComplete}
-                        className="text-slate-400 hover:text-slate-600 dark:hover:text-white p-1 rounded-full hover:bg-slate-100 dark:hover:bg-white/5 transition-colors"
+                        className="text-slate-500 dark:text-slate-400 hover:text-slate-600 dark:hover:text-white p-1 rounded-full hover:bg-slate-100 dark:hover:bg-white/5 transition-colors"
                     >
                         <X size={16} />
                     </button>

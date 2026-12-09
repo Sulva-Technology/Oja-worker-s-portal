@@ -134,7 +134,7 @@ export default function OnboardingPage() {
             const Icon = s.icon;
             const state = n < step ? 'done' : n === step ? 'current' : 'todo';
             return (
-              <li key={s.title} aria-current={state === 'current' ? 'step' : undefined} className={`flex-1 rounded-2xl p-2.5 text-center text-[10px] font-bold border ${state === 'current' ? 'bg-oja-teal text-white border-oja-teal' : state === 'done' ? 'bg-oja-teal/10 text-oja-teal border-oja-teal/20' : 'bg-white dark:bg-oja-surface-dark text-slate-400 border-slate-200 dark:border-white/10'}`}>
+              <li key={s.title} aria-current={state === 'current' ? 'step' : undefined} className={`flex-1 rounded-2xl p-2.5 text-center text-[10px] font-bold border ${state === 'current' ? 'bg-oja-teal text-white border-oja-teal' : state === 'done' ? 'bg-oja-teal/10 text-oja-teal border-oja-teal/20' : 'bg-white dark:bg-oja-surface-dark text-slate-500 dark:text-slate-400 border-slate-200 dark:border-white/10'}`}>
                 {state === 'done' ? <Check size={16} className="mx-auto mb-1" /> : <Icon size={16} className="mx-auto mb-1" />}
                 {s.title}
               </li>
@@ -167,7 +167,7 @@ export default function OnboardingPage() {
               <motion.div key="s2" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} className="space-y-4">
                 <div>
                   <p className={label}>Services you offer</p>
-                  {!categories ? <p className="text-xs text-slate-400">Loading…</p> : (
+                  {!categories ? <p className="text-xs text-slate-500 dark:text-slate-400">Loading…</p> : (
                     <div className="flex flex-wrap gap-2">
                       {categories.map((c) => (
                         <button key={c.id} type="button" aria-pressed={picked.includes(c.id)} onClick={() => toggle(c.id)} className={`px-3.5 py-2 rounded-full text-xs font-bold border ${picked.includes(c.id) ? 'bg-oja-teal text-white border-oja-teal' : 'bg-slate-50 dark:bg-oja-bg-dark text-slate-600 dark:text-slate-300 border-slate-200 dark:border-white/10'}`}>{c.name}</button>

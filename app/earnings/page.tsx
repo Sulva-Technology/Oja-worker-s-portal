@@ -75,14 +75,14 @@ export default function EarningsPage() {
               ].map((s) => (
                 <div key={s.label} className={card}>
                   <s.icon size={18} className="text-oja-teal mb-2" />
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">{s.label}</p>
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">{s.label}</p>
                   <p className="text-xl font-black text-slate-900 dark:text-white mt-0.5">{naira(s.value)}</p>
-                  <p className="text-[11px] text-slate-400 mt-1">{s.hint}</p>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">{s.hint}</p>
                 </div>
               ))}
               <div className={card}>
                 <Landmark size={18} className="text-oja-teal mb-2" />
-                <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Payout account</p>
+                <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Payout account</p>
                 {data.bank ? (
                   <p className="text-sm font-bold text-slate-900 dark:text-white mt-0.5">{data.bank.bankName} •••• {data.bank.last4}</p>
                 ) : (
@@ -116,7 +116,7 @@ export default function EarningsPage() {
                         </div>
                       </div>
                       {p.payoutStatus === 'failed' && p.failureReason && <p className="text-[11px] text-red-600 mt-2">{p.failureReason}</p>}
-                      <p className="text-[11px] text-slate-400 mt-1">Platform fee on this job: {naira(p.commission)}</p>
+                      <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">Platform fee on this job: {naira(p.commission)}</p>
                     </li>
                   ))}
                 </ul>

@@ -60,7 +60,7 @@ export default function CalendarPage() {
                 <h2 className="text-sm font-black text-slate-900 dark:text-white">{cursor.toLocaleDateString('en-NG', { month: 'long', year: 'numeric' })}</h2>
                 <button aria-label="Next month" onClick={() => shift(1)} className="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-white/5"><ChevronRight size={18} /></button>
               </div>
-              <div className="grid grid-cols-7 text-center text-[10px] font-bold uppercase text-slate-400 mb-1">{DAYS.map((d) => <span key={d}>{d}</span>)}</div>
+              <div className="grid grid-cols-7 text-center text-[10px] font-bold uppercase text-slate-500 dark:text-slate-400 mb-1">{DAYS.map((d) => <span key={d}>{d}</span>)}</div>
               <div className="grid grid-cols-7 gap-1">
                 {cells.map((d, i) => {
                   if (!d) return <span key={`b${i}`} />;

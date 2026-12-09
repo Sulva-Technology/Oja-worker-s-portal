@@ -24,7 +24,7 @@ export function useToast() {
 
 export function Loading({ label = 'Loading…' }: { label?: string }) {
     return (
-        <div role="status" className="flex items-center justify-center gap-2 py-16 text-sm text-slate-400">
+        <div role="status" className="flex items-center justify-center gap-2 py-16 text-sm text-slate-500 dark:text-slate-400">
             <Loader2 className="w-4 h-4 animate-spin" /> {label}
         </div>
     );
@@ -45,7 +45,7 @@ export function Empty({ title, hint }: { title: string; hint?: string }) {
         <div className="flex flex-col items-center gap-2 py-14 text-center">
             <Inbox className="w-9 h-9 text-slate-300" />
             <p className="text-sm font-bold text-slate-700 dark:text-slate-200">{title}</p>
-            {hint && <p className="text-xs text-slate-400 max-w-xs">{hint}</p>}
+            {hint && <p className="text-xs text-slate-500 dark:text-slate-400 max-w-xs">{hint}</p>}
         </div>
     );
 }

@@ -47,6 +47,7 @@ export function BottomNav() {
 
   return (
     <motion.nav
+      aria-label="Main"
       initial={{ y: 0 }}
       animate={{ y: isVisible ? 0 : 100 }}
       transition={{ type: 'spring', stiffness: 300, damping: 30 }}
@@ -61,6 +62,8 @@ export function BottomNav() {
               key={item.name}
               href={item.href}
               id={item.id}
+              aria-label={item.name}
+              aria-current={isActive ? 'page' : undefined}
               className="relative flex flex-col items-center justify-center w-14 h-12 outline-none"
             >
               <motion.div

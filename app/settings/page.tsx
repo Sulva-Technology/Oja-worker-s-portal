@@ -149,7 +149,7 @@ export default function SettingsPage() {
             {pwError && <p role="alert" className="text-xs font-semibold text-red-600">{pwError}</p>}
             <input aria-label="Current password" type="password" autoComplete="current-password" required className={inputCls} placeholder="Current password" value={current} onChange={(e) => setCurrent(e.target.value)} />
             <input aria-label="New password" type="password" autoComplete="new-password" required minLength={8} maxLength={72} className={inputCls} placeholder="New password" value={next} onChange={(e) => setNext(e.target.value)} />
-            <p className="text-[11px] text-slate-400">{PASSWORD_HINT}</p>
+            <p className="text-[11px] text-slate-500 dark:text-slate-400">{PASSWORD_HINT}</p>
             <button disabled={pwBusy} className={btnPrimary}>{pwBusy ? 'Saving…' : 'Change password'}</button>
           </form>
         </Section>
@@ -169,7 +169,7 @@ export default function SettingsPage() {
               <p className="text-xs text-slate-500">Scan this QR code with Google Authenticator, 1Password or Authy, then enter the 6-digit code it shows.</p>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={setup.qrCodeDataUrl} alt="Authenticator QR code" width={180} height={180} className="rounded-xl border border-slate-200 mx-auto bg-white" />
-              <p className="text-[11px] text-slate-400 text-center break-all">Can&apos;t scan? Enter this key: <span className="font-mono font-bold">{setup.secret}</span></p>
+              <p className="text-[11px] text-slate-500 dark:text-slate-400 text-center break-all">Can&apos;t scan? Enter this key: <span className="font-mono font-bold">{setup.secret}</span></p>
               <div className="flex gap-2">
                 <input aria-label="Authenticator code" inputMode="numeric" maxLength={6} className={inputCls} placeholder="123456" value={tfCode} onChange={(e) => setTfCode(e.target.value.replace(/\D/g, ''))} />
                 <button disabled={tfBusy || tfCode.length !== 6} className={btnPrimary} onClick={() => tf(() => api.confirmTwoFactor(tfCode), 'Two-step sign-in is on.', () => setSetup(null))}>Confirm</button>

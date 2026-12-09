@@ -50,7 +50,7 @@ function Referral() {
           <button onClick={() => void generate()} className={btnPrimary}>Get my code</button>
         )}
       </div>
-      {data && <p className="text-[11px] text-slate-400 mt-2">{data.invited} invited · {data.converted} joined and working</p>}
+      {data && <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-2">{data.invited} invited · {data.converted} joined and working</p>}
     </section>
   );
 }
@@ -121,7 +121,7 @@ export default function DashboardPage() {
           ].map((s) => (
             <Link key={s.label} href={s.href} className={`${card} !p-4 hover:shadow-md transition-shadow`}>
               <s.icon size={18} className="text-oja-teal mb-2" />
-              <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">{s.label}</p>
+              <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">{s.label}</p>
               <p className="text-xl font-black text-slate-900 dark:text-white mt-0.5">{s.value}</p>
             </Link>
           ))}

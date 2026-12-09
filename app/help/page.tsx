@@ -51,7 +51,7 @@ export default function HelpPage() {
           </div>
           <div className="relative">
             <input aria-label="Search help" className={`${inputCls} pl-10`} placeholder="Search help" value={q} onChange={(e) => setQ(e.target.value)} />
-            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <Search className="w-4 h-4 text-slate-500 dark:text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
           </div>
         </div>
       </header>
@@ -63,7 +63,7 @@ export default function HelpPage() {
               <li key={f.q} className={`${card} !p-0 overflow-hidden`}>
                 <button aria-expanded={open === i} onClick={() => setOpen(open === i ? null : i)} className="w-full flex items-center justify-between gap-3 p-4 text-left">
                   <span className="text-sm font-bold text-slate-900 dark:text-white">{f.q}</span>
-                  <ChevronDown size={16} className={`shrink-0 text-slate-400 transition-transform ${open === i ? 'rotate-180' : ''}`} />
+                  <ChevronDown size={16} className={`shrink-0 text-slate-500 dark:text-slate-400 transition-transform ${open === i ? 'rotate-180' : ''}`} />
                 </button>
                 {open === i && <p className="px-4 pb-4 text-xs leading-relaxed text-slate-600 dark:text-slate-300">{f.a}</p>}
               </li>

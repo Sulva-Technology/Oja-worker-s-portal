@@ -54,26 +54,26 @@ export default function ProfilePage() {
         )}
 
         <section className="grid grid-cols-3 gap-3" aria-label="Your stats">
-          <div className={`${card} !p-4 text-center`}><p className="text-xl font-black text-slate-900 dark:text-white">{earnings?.completedJobs ?? '—'}</p><p className="text-[11px] text-slate-400 font-bold">Jobs done</p></div>
-          <div className={`${card} !p-4 text-center`}><p className="text-xl font-black text-slate-900 dark:text-white inline-flex items-center gap-1">{pub?.rating ? <>{pub.rating.toFixed(1)} <Star size={14} className="fill-amber-400 text-amber-400" /></> : '—'}</p><p className="text-[11px] text-slate-400 font-bold">{pub?.reviewCount ? `${pub.reviewCount} reviews` : 'No reviews yet'}</p></div>
-          <div className={`${card} !p-4 text-center`}><p className="text-base sm:text-xl font-black text-slate-900 dark:text-white break-words">{earnings ? naira(earnings.paidOut) : "—"}</p><p className="text-[11px] text-slate-400 font-bold">Paid out</p></div>
+          <div className={`${card} !p-4 text-center`}><p className="text-xl font-black text-slate-900 dark:text-white">{earnings?.completedJobs ?? '—'}</p><p className="text-[11px] text-slate-500 dark:text-slate-400 font-bold">Jobs done</p></div>
+          <div className={`${card} !p-4 text-center`}><p className="text-xl font-black text-slate-900 dark:text-white inline-flex items-center gap-1">{pub?.rating ? <>{pub.rating.toFixed(1)} <Star size={14} className="fill-amber-400 text-amber-400" /></> : '—'}</p><p className="text-[11px] text-slate-500 dark:text-slate-400 font-bold">{pub?.reviewCount ? `${pub.reviewCount} reviews` : 'No reviews yet'}</p></div>
+          <div className={`${card} !p-4 text-center`}><p className="text-base sm:text-xl font-black text-slate-900 dark:text-white break-words">{earnings ? naira(earnings.paidOut) : "—"}</p><p className="text-[11px] text-slate-500 dark:text-slate-400 font-bold">Paid out</p></div>
         </section>
 
-        {wp?.bio && <section className={card}><h2 className="text-xs font-black uppercase tracking-wider text-slate-400 mb-2">About</h2><p className="text-sm text-slate-700 dark:text-slate-200 whitespace-pre-wrap">{wp.bio}</p></section>}
+        {wp?.bio && <section className={card}><h2 className="text-xs font-black uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">About</h2><p className="text-sm text-slate-700 dark:text-slate-200 whitespace-pre-wrap">{wp.bio}</p></section>}
         {wp && wp.categories.length > 0 && (
           <section className={card} aria-label="Services">
-            <h2 className="text-xs font-black uppercase tracking-wider text-slate-400 mb-2">Services</h2>
+            <h2 className="text-xs font-black uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">Services</h2>
             <div className="flex flex-wrap gap-2">{wp.categories.map((c) => <span key={c.id} className="text-xs font-bold bg-oja-teal/10 text-oja-teal rounded-full px-3 py-1">{c.name}</span>)}</div>
           </section>
         )}
 
         {pub && pub.reviews.length > 0 && (
           <section className={card} aria-label="Recent reviews">
-            <h2 className="text-xs font-black uppercase tracking-wider text-slate-400 mb-3">Recent reviews</h2>
+            <h2 className="text-xs font-black uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-3">Recent reviews</h2>
             <ul className="space-y-3">
               {pub.reviews.slice(0, 5).map((r, i) => (
                 <li key={i} className="text-sm">
-                  <p className="font-bold text-slate-800 dark:text-slate-100 inline-flex items-center gap-2">{r.reviewer} <span className="text-amber-500 text-xs">{'★'.repeat(r.rating)}</span> <span className="text-[11px] text-slate-400 font-medium">{formatDate(r.createdAt)}</span></p>
+                  <p className="font-bold text-slate-800 dark:text-slate-100 inline-flex items-center gap-2">{r.reviewer} <span className="text-amber-500 text-xs">{'★'.repeat(r.rating)}</span> <span className="text-[11px] text-slate-500 dark:text-slate-400 font-medium">{formatDate(r.createdAt)}</span></p>
                   {r.comment && <p className="text-xs text-slate-600 dark:text-slate-300 mt-0.5">{r.comment}</p>}
                 </li>
               ))}
